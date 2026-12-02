@@ -36,6 +36,18 @@ const firebaseConfig = {
 let db: any = null;
 
 /**
+ * Lazily-initialised Firestore handle for web callers (e.g. visaRules).
+ * Initialises on first use so callers never observe a null db just
+ * because initializeFirebaseWeb() hasn't run yet.
+ */
+export function getWebDb() {
+  if (!db) {
+    initializeFirebaseWeb();
+  }
+  return db;
+}
+
+/**
  * Initialize Firebase for web platform
  */
 export function initializeFirebaseWeb() {

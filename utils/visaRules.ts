@@ -41,7 +41,7 @@ import {
   Timestamp,
   Unsubscribe,
 } from 'firebase/firestore';
-import { db } from './firebaseWeb';
+import { getWebDb } from './firebaseWeb';
 import { VISA_FEES, VisaFeeEntry } from '../constants/visaFees';
 import { PROCESSING_TIMES, ProcessingTime } from '../constants/processingTimes';
 
@@ -147,7 +147,7 @@ async function saveToAsyncStorage(
 export async function checkRulesVersion(): Promise<{ hasUpdate: boolean; currentVersion: number }> {
   try {
     const cachedVersion = await AsyncStorage.getItem(CACHE_KEY_VERSION);
-    const docRef = doc(db, 'rules_version', 'current');
+    const docRef = doc(getWebDb(), 'rules_version', 'current');
     const snap = await getDoc(docRef);
     if (!snap.exists()) return { hasUpdate: false, currentVersion: 0 };
     
@@ -166,17 +166,17 @@ export async function checkRulesVersion(): Promise<{ hasUpdate: boolean; current
 }
 
 async function fetchFirestoreVisaFees(): Promise<FirestoreVisaFee[]> {
-  const snap = await getDocs(collection(db, 'visa_fees'));
+  const snap = await getDocs(collection(getWebDb(), 'visa_fees'));
   return snap.docs.map((d) => ({ subclass: d.id, ...d.data() })) as FirestoreVisaFee[];
 }
 
 async function fetchFirestoreProcessingTimes(): Promise<FirestoreProcessingTime[]> {
-  const snap = await getDocs(collection(db, 'visa_processing_times'));
+  const snap = await getDocs(collection(getWebDb(), 'visa_processing_times'));
   return snap.docs.map((d) => ({ subclass: d.id, ...d.data() })) as FirestoreProcessingTime[];
 }
 
 async function fetchFirestoreStateStatus(): Promise<StateNominationStatus[]> {
-  const snap = await getDocs(collection(db, 'state_nomination_status'));
+  const snap = await getDocs(collection(getWebDb(), 'state_nomination_status'));
   return snap.docs.map((d) => ({ state: d.id, ...d.data() })) as StateNominationStatus[];
 }
 
@@ -334,7 +334,7 @@ let versionUnsubscribe: Unsubscribe | null = null;
 export function subscribeToRulesVersion(onVersionChange: (v: number) => void): Unsubscribe {
   if (versionUnsubscribe) versionUnsubscribe();
   
-  const docRef = doc(db, 'rules_version', 'current');
+  const docRef = doc(getWebDb(), 'rules_version', 'current');
   versionUnsubscribe = onSnapshot(docRef, (snap) => {
     if (snap.exists()) onVersionChange(snap.data()?.version ?? 0);
   });

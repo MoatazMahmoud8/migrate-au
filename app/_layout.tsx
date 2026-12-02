@@ -60,7 +60,7 @@ const StrictDarkAppTheme = {
   dark: true,
   colors: {
     ...DefaultTheme.colors,
-    primary: '#FFD700',
+    primary: '#FFCD00',
     background: '#06101F',
     card: '#0D1F38',
     text: '#EDF2FF',
@@ -436,7 +436,7 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding, newNavE
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: isDark ? '#FFD700' : C.primaryDark,
+          tabBarActiveTintColor: isDark ? '#FFCD00' : C.primaryDark,
           tabBarInactiveTintColor: C.textMuted,
           tabBarBackground: () => (
             Platform.OS === 'ios'
