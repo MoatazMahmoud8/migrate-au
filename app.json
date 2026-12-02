@@ -5,7 +5,7 @@
     "version": "2.5.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "scheme": "migrate-au",
     "splash": {
       "image": "./assets/splash.png",
@@ -16,7 +16,7 @@
       "**/*"
     ],
     "ios": {
-      "userInterfaceStyle": "light",
+      "userInterfaceStyle": "automatic",
       "supportsTablet": true,
       "bundleIdentifier": "com.jsmglobal.migrationau",
       "buildNumber": "1",

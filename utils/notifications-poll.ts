@@ -59,10 +59,16 @@ export function subscribeToFeedPoll(
           col.where('userId', '==', userId).limit(limit * 2).get(),
         ]);
 
-        // Merge and deduplicate
+        // Merge and deduplicate.
+        // IMPORTANT: the "broadcasts" query above is unfiltered (it fetches
+        // the newest notifications of EVERY kind), so docs belonging to a
+        // different user must be excluded here — otherwise one user's
+        // personal watchlist alerts leak into everyone else's feed.
         const seenIds = new Set<string>();
         const allDocs = [...broadcasts.docs, ...personal.docs].filter(doc => {
-          if (!isNotificationVisible(doc.data())) return false;
+          const data = doc.data();
+          if (!isNotificationVisible(data)) return false;
+          if (data.userId != null && data.userId !== userId) return false;
           if (seenIds.has(doc.id)) return false;
           seenIds.add(doc.id);
           return true;
