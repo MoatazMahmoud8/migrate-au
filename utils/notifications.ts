@@ -2,11 +2,16 @@
  * notifications.ts
  *
  * Handles everything notification-related for MigrateAU:
- *  - Requesting permission
+ *  - Permission flow (value-first priming — see NotificationPrimingModal;
+ *    the OS prompt is only ever shown after the user has seen the value
+ *    and tapped "Turn on notifications", or from Profile)
+ *  - Preference-driven FCM topic subscriptions (Profile → Notification
+ *    Preferences is the single source of truth; `au_migration` is always
+ *    on because it carries law changes)
  *  - Registering the FCM token with Firebase
- *  - Subscribing to FCM topics (migration + states user cares about)
- *  - Foreground notification handler
- *  - Background/tap notification handler
+ *  - Foreground, background (setBackgroundMessageHandler, module scope
+ *    below) and tap notification handlers — all funnel into the same
+ *    navigation helper so routing is identical in every app state
  *  - Firestore-based in-app notification feed
  */
 
@@ -31,12 +36,27 @@ if (Platform.OS !== 'web') {
 
 // ─── FCM Topics ──────────────────────────────────────────────────────────────
 
-/** Always-subscribed global topics */
-const GLOBAL_TOPICS = [
-  'au_migration',      // Home Affairs policy / visa changes
-  'skillselect',       // SkillSelect invitation rounds
-  'anzsco',            // Occupation list changes
-  'processing_times',  // Processing time updates
+/**
+ * The one always-on topic. It carries law / legislative changes, which the
+ * product treats as non-optional: every install stays subscribed and no
+ * preference toggle can unsubscribe it.
+ */
+export const GLOBAL_TOPIC = 'au_migration';
+
+export const TOPIC_SKILLSELECT = 'skillselect';            // SkillSelect invitation rounds
+export const TOPIC_ANZSCO = 'anzsco';                       // Occupation list changes
+export const TOPIC_PROCESSING_TIMES = 'processing_times';   // Processing time updates
+export const WEEKLY_DIGEST_TOPIC = 'weekly_digest';         // One summary per week
+export const DAILY_BRIEFING_TOPIC = 'daily_briefing';       // Opt-in daily briefing push
+
+/** Every topic this module manages (used when diffing subscriptions). */
+const MANAGED_TOPICS = [
+  GLOBAL_TOPIC,
+  TOPIC_SKILLSELECT,
+  TOPIC_ANZSCO,
+  TOPIC_PROCESSING_TIMES,
+  WEEKLY_DIGEST_TOPIC,
+  DAILY_BRIEFING_TOPIC,
 ];
 
 /** One topic per state/territory */
@@ -51,6 +71,150 @@ export const STATE_TOPICS: Record<string, string> = {
   NT:  'state_NT',
 };
 
+for (const topic of Object.values(STATE_TOPICS)) MANAGED_TOPICS.push(topic);
+
+// ─── Notification preferences ────────────────────────────────────────────────
+
+/**
+ * The user's push preferences — edited in Profile → Notification
+ * Preferences and persisted on the UserProfile. `au_migration` (visa &
+ * law changes) is deliberately NOT a toggle: it is always on.
+ */
+export interface NotificationPreferences {
+  /** SkillSelect invitation rounds → `skillselect` */
+  skillselectRounds: boolean;
+  /** Processing-time changes → `processing_times` */
+  processingTimes: boolean;
+  /** Occupation list changes → `anzsco` */
+  occupationLists: boolean;
+  /** Master switch for state nomination topics (`state_XX`) */
+  stateNominations: boolean;
+  /** Weekly digest → `weekly_digest` */
+  weeklyDigest: boolean;
+  /** Daily briefing push → `daily_briefing` (opt-in, default off) */
+  dailyBriefingPush: boolean;
+}
+
+export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+  skillselectRounds: true,
+  processingTimes: true,
+  occupationLists: true,
+  stateNominations: true,
+  weeklyDigest: false,
+  dailyBriefingPush: false,
+};
+
+/** Minimal structural view of UserProfile needed to derive preferences. */
+export interface ProfileNotificationFields {
+  notifSkillselect?: boolean;
+  notifProcessingTimes?: boolean;
+  notifOccupationLists?: boolean;
+  notifStateNominations?: boolean;
+  weeklyDigest?: boolean;
+  dailyBriefingPush?: boolean;
+  subscribedStates?: string[];
+  pinnedStates?: string[];
+}
+
+export function preferencesFromProfile(
+  profile: ProfileNotificationFields | null | undefined,
+): NotificationPreferences {
+  if (!profile) return { ...DEFAULT_NOTIFICATION_PREFERENCES };
+  return {
+    skillselectRounds: profile.notifSkillselect ?? DEFAULT_NOTIFICATION_PREFERENCES.skillselectRounds,
+    processingTimes: profile.notifProcessingTimes ?? DEFAULT_NOTIFICATION_PREFERENCES.processingTimes,
+    occupationLists: profile.notifOccupationLists ?? DEFAULT_NOTIFICATION_PREFERENCES.occupationLists,
+    stateNominations: profile.notifStateNominations ?? DEFAULT_NOTIFICATION_PREFERENCES.stateNominations,
+    weeklyDigest: profile.weeklyDigest ?? DEFAULT_NOTIFICATION_PREFERENCES.weeklyDigest,
+    dailyBriefingPush: profile.dailyBriefingPush ?? DEFAULT_NOTIFICATION_PREFERENCES.dailyBriefingPush,
+  };
+}
+
+/** The state codes whose topics the user should receive, from a profile. */
+export function notificationStatesFromProfile(
+  profile: ProfileNotificationFields | null | undefined,
+): string[] {
+  if (!profile) return [];
+  if (profile.subscribedStates && profile.subscribedStates.length > 0) {
+    return profile.subscribedStates;
+  }
+  return profile.pinnedStates ?? [];
+}
+
+/** Compute the exact FCM topic set a user with these preferences should have. */
+export function desiredTopics(
+  prefs: NotificationPreferences,
+  stateCodes: string[],
+): string[] {
+  const topics = new Set<string>([GLOBAL_TOPIC]); // law changes — always on
+  if (prefs.skillselectRounds) topics.add(TOPIC_SKILLSELECT);
+  if (prefs.processingTimes) topics.add(TOPIC_PROCESSING_TIMES);
+  if (prefs.occupationLists) topics.add(TOPIC_ANZSCO);
+  if (prefs.weeklyDigest) topics.add(WEEKLY_DIGEST_TOPIC);
+  if (prefs.dailyBriefingPush) topics.add(DAILY_BRIEFING_TOPIC);
+  if (prefs.stateNominations) {
+    for (const code of stateCodes) {
+      const topic = STATE_TOPICS[code];
+      if (topic) topics.add(topic);
+    }
+  }
+  return [...topics];
+}
+
+const SUBSCRIBED_TOPICS_KEY = '@migrate_au_fcm_subscribed_topics';
+
+async function getStoredSubscribedTopics(): Promise<Set<string>> {
+  try {
+    const raw = await AsyncStorage.getItem(SUBSCRIBED_TOPICS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.filter(t => typeof t === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+async function storeSubscribedTopics(topics: Set<string>): Promise<void> {
+  try {
+    await AsyncStorage.setItem(SUBSCRIBED_TOPICS_KEY, JSON.stringify([...topics]));
+  } catch (err) {
+    console.warn('[notifications] Failed to persist subscribed topics:', err);
+  }
+}
+
+/**
+ * Reconcile this device's FCM topic subscriptions with the user's
+ * preferences: subscribe to newly-wanted topics, unsubscribe from topics
+ * the user turned off (or states they no longer follow). This is what
+ * makes state targeting and category toggles real instead of cosmetic —
+ * call it on startup and whenever a preference or followed state changes.
+ */
+export async function applyNotificationPreferences(
+  prefs: NotificationPreferences,
+  stateCodes: string[],
+): Promise<void> {
+  if (Platform.OS === 'web') return;
+  const desired = new Set(desiredTopics(prefs, stateCodes));
+  const current = await getStoredSubscribedTopics();
+
+  const toSubscribe = [...desired].filter(t => !current.has(t));
+  const toUnsubscribe = [...current].filter(t => MANAGED_TOPICS.includes(t) && !desired.has(t));
+
+  await Promise.allSettled([
+    ...toSubscribe.map(async topic => {
+      await messaging().subscribeToTopic(topic);
+      current.add(topic);
+      console.log('[notifications] ✅ Subscribed to topic:', topic);
+    }),
+    ...toUnsubscribe.map(async topic => {
+      await messaging().unsubscribeFromTopic(topic);
+      current.delete(topic);
+      console.log('[notifications] ✅ Unsubscribed from topic:', topic);
+    }),
+  ]);
+  await storeSubscribedTopics(current);
+}
+
 // ─── Notification display behaviour ──────────────────────────────────────────
 
 Notifications.setNotificationHandler({
@@ -63,9 +227,66 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// ─── Background message handler ──────────────────────────────────────────────
+//
+// MUST be registered at module scope: when a message arrives while the app
+// is backgrounded or quit, React Native Firebase wakes the JS runtime in a
+// headless context that loads this module but never mounts the app, so a
+// handler registered inside a component or init function would never run.
+//
+// Routing parity: notification-type messages are displayed by the OS and
+// their taps already flow through onNotificationOpenedApp /
+// getInitialNotification (registered in init). Data-only messages are NOT
+// displayed by the OS, so we surface them as a local notification carrying
+// the exact same `data` payload — the tap then flows through the same
+// expo-notifications response listener and handleNotificationNavigation,
+// landing on the same route as a foreground or notification-type tap.
+if (Platform.OS !== 'web') {
+  try {
+    messaging().setBackgroundMessageHandler(async (remoteMessage) => {
+      const { notification, data } = remoteMessage;
+      if (notification) {
+        // OS displays it; tap routing handled by the open handlers.
+        return;
+      }
+      const title = typeof data?.title === 'string' ? data.title : undefined;
+      if (!title) return; // silent data message — nothing to display
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title,
+          body: typeof data?.body === 'string' ? data.body : '',
+          data: data ?? {},
+          sound: 'default',
+        },
+        trigger: null,
+      });
+    });
+    console.log('[notifications] ✅ Background message handler registered');
+  } catch (err) {
+    console.warn('[notifications] ⚠️  setBackgroundMessageHandler failed:', err);
+  }
+}
+
 // ─── Initialisation (call once on app start) ─────────────────────────────────
 
-export async function initNotifications(subscribedStates: string[] = [], userId?: string, revenueCatId?: string) {
+export interface InitNotificationsOptions {
+  /** The user's preferences (Profile is the source of truth). */
+  preferences?: NotificationPreferences;
+  /**
+   * Allow showing the OS permission prompt if it has never been decided.
+   * Only the priming flow (NotificationPrimingModal "Turn on notifications")
+   * and the Profile re-enable action pass true — plain app startup never
+   * prompts, so the user always sees the value before the OS dialog.
+   */
+  forcePrompt?: boolean;
+}
+
+export async function initNotifications(
+  subscribedStates: string[] = [],
+  userId?: string,
+  revenueCatId?: string,
+  options: InitNotificationsOptions = {},
+) {
   // Native-only: @react-native-firebase/messaging has no web implementation.
   if (Platform.OS === 'web') {
     console.log('[notifications] skipped on web');
@@ -93,27 +314,37 @@ export async function initNotifications(subscribedStates: string[] = [], userId?
       console.log('[notifications] ✅ Android notification channel ready');
     }
 
-    // 1. Request permission
-    const granted = await requestPermission();
-    if (!granted) {
+    // 1. Permission — value-first: never show the OS prompt until the user
+    //    has been primed (see NotificationPrimingModal) and opted in, or
+    //    explicitly enables notifications from Profile.
+    let permission = await getNotificationPermissionState();
+    if (permission === 'undetermined') {
+      const optedIn = await hasNotificationOptIn();
+      if (options.forcePrompt || optedIn) {
+        const granted = await requestPermission();
+        permission = granted ? 'granted' : 'denied';
+      } else {
+        console.log('[notifications] ℹ️  Permission not yet requested — waiting for priming/opt-in');
+        return false;
+      }
+    }
+    if (permission !== 'granted') {
       console.warn('[notifications] ⚠️  Permission not granted - notifications disabled');
       return false;
     }
     console.log('[notifications] ✅ Permission granted');
 
-    // 2. Subscribe to global topics
-    await subscribeGlobalTopics();
-    console.log('[notifications] ✅ Global topics subscribed');
+    // 2. Reconcile topic subscriptions with the user's preferences
+    //    (categories + followed states). `au_migration` is always included.
+    const prefs = options.preferences ?? { ...DEFAULT_NOTIFICATION_PREFERENCES };
+    await applyNotificationPreferences(prefs, subscribedStates);
+    console.log('[notifications] ✅ Topics reconciled with preferences:', desiredTopics(prefs, subscribedStates));
 
-    // 3. Subscribe to state-specific topics the user chose
-    await subscribeStateTopics(subscribedStates);
-    console.log('[notifications] ✅ State topics subscribed:', subscribedStates);
-
-    // 4. Register foreground handler
+    // 3. Register foreground handler
     registerForegroundHandler();
     console.log('[notifications] ✅ Foreground handler registered');
 
-    // 5. Register this device's FCM token against the user's watchlist doc
+    // 4. Register this device's FCM token against the user's watchlist doc
     //    so the backend can push targeted occupation alerts.
     if (userId) {
       try {
@@ -142,6 +373,74 @@ export async function initNotifications(subscribedStates: string[] = [], userId?
 }
 
 // ─── Permission ──────────────────────────────────────────────────────────────
+
+export type NotificationPermissionState = 'granted' | 'denied' | 'undetermined';
+
+const PRIMING_SHOWN_KEY = '@migrate_au_notif_priming_shown';
+const OPT_IN_KEY = '@migrate_au_notif_opt_in';
+
+/** Current OS permission state, WITHOUT triggering the prompt. */
+export async function getNotificationPermissionState(): Promise<NotificationPermissionState> {
+  if (Platform.OS === 'web') return 'denied';
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status === 'granted') return 'granted';
+    if (status === 'denied') return 'denied';
+    return 'undetermined';
+  } catch {
+    return 'undetermined';
+  }
+}
+
+/** True once the value-first priming sheet has been shown (either choice). */
+export async function hasNotificationPrimingBeenShown(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(PRIMING_SHOWN_KEY)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function markNotificationPrimingShown(): Promise<void> {
+  try {
+    await AsyncStorage.setItem(PRIMING_SHOWN_KEY, '1');
+  } catch {}
+}
+
+/** True once the user has tapped "Turn on notifications" (priming/Profile). */
+export async function hasNotificationOptIn(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(OPT_IN_KEY)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function markNotificationOptIn(): Promise<void> {
+  try {
+    await AsyncStorage.setItem(OPT_IN_KEY, '1');
+  } catch {}
+}
+
+/**
+ * Enable notifications after the user has seen the value and opted in
+ * (priming sheet or Profile). Records the opt-in, shows the OS prompt if
+ * still undecided, and — when granted — reconciles topics and registers
+ * the device token exactly like a normal startup init.
+ */
+export async function enableNotifications(
+  subscribedStates: string[] = [],
+  userId?: string,
+  revenueCatId?: string,
+  preferences?: NotificationPreferences,
+): Promise<boolean> {
+  await markNotificationPrimingShown();
+  await markNotificationOptIn();
+  return initNotifications(subscribedStates, userId, revenueCatId, {
+    preferences,
+    forcePrompt: true,
+  });
+}
 
 async function requestPermission(): Promise<boolean> {
   if (Platform.OS === 'android') {
@@ -189,82 +488,55 @@ async function requestPermission(): Promise<boolean> {
   }
 }
 
-// ─── Topic subscriptions ─────────────────────────────────────────────────────
+// ─── Topic subscriptions (low-level helpers) ─────────────────────────────────
+//
+// Prefer applyNotificationPreferences() — it is the only path that keeps
+// subscriptions in sync with the user's Profile preferences. These helpers
+// remain for targeted one-off changes and keep the stored topic set
+// accurate so the next applyNotificationPreferences() diff stays correct.
 
-async function subscribeGlobalTopics() {
-  console.log('[notifications] 📌 Subscribing to global topics:', GLOBAL_TOPICS);
-  const results = await Promise.allSettled(
-    GLOBAL_TOPICS.map(async (topic) => {
-      try {
+async function changeTopics(topics: string[], subscribe: boolean): Promise<void> {
+  if (Platform.OS === 'web' || topics.length === 0) return;
+  const current = await getStoredSubscribedTopics();
+  await Promise.allSettled(
+    topics.map(async topic => {
+      if (subscribe) {
         await messaging().subscribeToTopic(topic);
-        console.log('[notifications] ✅ Subscribed to topic:', topic);
-        return { topic, success: true };
-      } catch (e) {
-        console.error('[notifications] ❌ Failed to subscribe to topic:', topic, e);
-        return { topic, success: false, error: e };
+        current.add(topic);
+      } else {
+        await messaging().unsubscribeFromTopic(topic);
+        current.delete(topic);
       }
-    })
+      console.log(`[notifications] ✅ ${subscribe ? 'Subscribed to' : 'Unsubscribed from'} topic:`, topic);
+    }),
   );
-  const failed = results.filter(r => r.status === 'rejected' || (r.status === 'fulfilled' && !r.value.success));
-  if (failed.length > 0) {
-    console.warn('[notifications] ⚠️  Some global topics failed:', failed);
-  }
+  await storeSubscribedTopics(current);
 }
 
 export async function subscribeStateTopics(stateCodes: string[]) {
-  const topics = stateCodes
-    .map(code => STATE_TOPICS[code])
-    .filter(Boolean);
-
-  if (topics.length === 0) {
-    console.log('[notifications] ℹ️  No state topics to subscribe to');
-    return;
-  }
-
-  console.log('[notifications] 📌 Subscribing to state topics:', topics);
-  const results = await Promise.allSettled(
-    topics.map(async (topic) => {
-      try {
-        await messaging().subscribeToTopic(topic);
-        console.log('[notifications] ✅ Subscribed to state topic:', topic);
-        return { topic, success: true };
-      } catch (e) {
-        console.error('[notifications] ❌ Failed to subscribe to state topic:', topic, e);
-        return { topic, success: false, error: e };
-      }
-    })
-  );
-  
-  const failed = results.filter(r => r.status === 'rejected' || (r.status === 'fulfilled' && !r.value.success));
-  if (failed.length > 0) {
-    console.warn('[notifications] ⚠️  Some state topics failed:', failed);
-  } else {
-    console.log('[notifications] ✅ All state topics subscribed');
-  }
+  const topics = stateCodes.map(code => STATE_TOPICS[code]).filter(Boolean);
+  await changeTopics(topics, true);
 }
 
-export const WEEKLY_DIGEST_TOPIC = 'weekly_digest';
+export async function unsubscribeStateTopics(stateCodes: string[]) {
+  const topics = stateCodes.map(code => STATE_TOPICS[code]).filter(Boolean);
+  await changeTopics(topics, false);
+}
 
 export async function setWeeklyDigestSubscription(enabled: boolean): Promise<void> {
   try {
-    if (enabled) {
-      await messaging().subscribeToTopic(WEEKLY_DIGEST_TOPIC);
-      console.log('[notifications] ✅ Subscribed to weekly_digest');
-    } else {
-      await messaging().unsubscribeFromTopic(WEEKLY_DIGEST_TOPIC);
-      console.log('[notifications] ✅ Unsubscribed from weekly_digest');
-    }
+    await changeTopics([WEEKLY_DIGEST_TOPIC], enabled);
   } catch (err) {
     console.warn('[notifications] weekly_digest subscription change failed:', err);
   }
 }
 
-export async function unsubscribeStateTopics(stateCodes: string[]) {
-  const topics = stateCodes
-    .map(code => STATE_TOPICS[code])
-    .filter(Boolean);
-
-  await Promise.all(topics.map(topic => messaging().unsubscribeFromTopic(topic)));
+export async function setDailyBriefingSubscription(enabled: boolean): Promise<void> {
+  try {
+    await changeTopics([DAILY_BRIEFING_TOPIC], enabled);
+  } catch (err) {
+    console.warn('[notifications] daily_briefing subscription change failed:', err);
+  }
 }
 
 // ─── Foreground handler ───────────────────────────────────────────────────────

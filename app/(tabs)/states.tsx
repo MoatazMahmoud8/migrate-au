@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getProfile, saveProfile } from '../../utils/storage';
 import { canAddStateSubscription } from '../../utils/paywall';
-import { subscribeStateTopics, unsubscribeStateTopics } from '../../utils/notifications';
+import { applyNotificationPreferences, preferencesFromProfile } from '../../utils/notifications';
 import { tap as hapticTap } from '../../utils/haptics';
 import PaywallModal from '../../components/PaywallModal';
 import { openExternalUrl } from '../../utils/openExternalUrl';
@@ -254,13 +254,14 @@ export default function StatesScreen() {
     // consumer sees the same source of truth.
     await saveProfile({ pinnedStates: next, subscribedStates: next });
 
-    // Update FCM topic subscriptions on native platforms; noop on web.
+    // Reconcile FCM topic subscriptions with the full preference set on
+    // native platforms; noop on web. Going through
+    // applyNotificationPreferences (rather than subscribing directly)
+    // respects the "State nominations" master switch in Profile →
+    // Notification Preferences.
     try {
-      if (isRemoving) {
-        await unsubscribeStateTopics([code]);
-      } else {
-        await subscribeStateTopics([code]);
-      }
+      const p = await getProfile();
+      await applyNotificationPreferences(preferencesFromProfile(p), next);
     } catch (err) {
       console.warn('[states] topic subscription change failed:', err);
     }

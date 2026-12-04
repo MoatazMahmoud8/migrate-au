@@ -249,13 +249,20 @@ test("reapproval after restore creates a new FCM trigger generation", async () =
 test("scraper events create one draft and wait for admin approval", async () => {
   const db = getFirestore();
   const state = uniqueId("state");
-  const sourceUrl = `https://example.test/${state}`;
+  // The fixture MUST use a genuine official source: onScraperUpdate runs
+  // every article through officialFilter.isOfficialLawOrDirection and
+  // deliberately drops anything that is not from an official gov domain or
+  // a trusted scraper source_id. A made-up source (e.g. example.test /
+  // "Test scraper") is rejected by design — that rejection is the filter
+  // working, not a code bug — so this test exercises the real intake path
+  // with the Home Affairs source_id and domain the production scrapers use.
+  const sourceUrl = `https://www.homeaffairs.gov.au/news/${state}`;
   const path = `_scraper_meta/${state}`;
   const article = {
     title: "Skilled visa nomination update",
     summary: "A migration nomination update for local pipeline testing.",
     link: sourceUrl,
-    source: "Test scraper",
+    source: "home_affairs",
     date: new Date().toISOString(),
   };
   const makeEvent = () => ({
@@ -305,6 +312,38 @@ test("scraper events create one draft and wait for admin approval", async () => 
     triggerRef.delete(),
     reviewRef.delete(),
   ]);
+});
+
+test("scraper events from non-official sources create no draft", async () => {
+  // Regression guard for the official-source filter: an article that is
+  // neither from an official gov domain nor a trusted scraper source_id
+  // must be dropped by onScraperUpdate before it can reach the approval
+  // queue. If this test ever fails, the filter's protection has regressed.
+  const db = getFirestore();
+  const state = uniqueId("state");
+  const path = `_scraper_meta/${state}`;
+  const article = {
+    title: "Skilled visa nomination update",
+    summary: "A migration nomination update from an unverified blog.",
+    link: `https://example.test/${state}`,
+    source: "Test scraper",
+    date: new Date().toISOString(),
+  };
+
+  const result = await onScraperUpdate({
+    data: {
+      before: functionsTest.firestore.makeDocumentSnapshot({}, path),
+      after: functionsTest.firestore.makeDocumentSnapshot({ articles: [article] }, path),
+    },
+    params: { state },
+  });
+  assert.equal(result.status, "success");
+  assert.equal(result.draftsCreated, 0);
+
+  const drafts = await db.collection("notifications_draft")
+    .where("title", "==", article.title)
+    .get();
+  assert.equal(drafts.size, 0);
 });
 
 test.after(() => functionsTest.cleanup());

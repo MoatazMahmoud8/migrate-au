@@ -90,5 +90,11 @@ export interface UserProfile {
   birthDate?: string; // ISO date string, stored locally only (NOT synced to Firebase v1.0)
   usageLimits?: UsageLimits;
   weeklyDigest?: boolean;
+  /** Notification Preferences (Profile) — undefined means "use default". */
+  notifSkillselect?: boolean;       // default on
+  notifProcessingTimes?: boolean;   // default on
+  notifOccupationLists?: boolean;   // default on
+  notifStateNominations?: boolean;  // default on (master switch for state topics)
+  dailyBriefingPush?: boolean;      // default OFF — opt-in only
   journeyManualComplete?: Record<string, boolean>;
 }

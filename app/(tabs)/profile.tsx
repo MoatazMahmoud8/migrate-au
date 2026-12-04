@@ -13,6 +13,7 @@ import {
   Platform,
   Switch,
   Keyboard,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -28,7 +29,15 @@ import PaywallModal from '../../components/PaywallModal';
 import { tap as hapticTap, success as hapticSuccess } from '../../utils/haptics';
 import { openExternalUrl } from '../../utils/openExternalUrl';
 import { shareReferral } from '../../utils/growth';
-import { setWeeklyDigestSubscription } from '../../utils/notifications';
+import {
+  applyNotificationPreferences,
+  preferencesFromProfile,
+  notificationStatesFromProfile,
+  getNotificationPermissionState,
+  enableNotifications,
+  type NotificationPermissionState,
+} from '../../utils/notifications';
+import { getWatchlistUid } from '../../utils/firebaseAuth';
 import type { SkilledOccupation } from '../../constants/skilledOccupations';
 import { getSkilledOccupations, searchOccupations } from '../../utils/skilledOccupations';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -191,6 +200,7 @@ export default function ProfileScreen() {
   const [dateInput, setDateInput] = useState('');
   const [showBirthDatePicker, setShowBirthDatePicker] = useState(false);
   const [birthDateInput, setBirthDateInput] = useState('');
+  const [permState, setPermState] = useState<NotificationPermissionState | 'unknown'>('unknown');
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const adminTapCount = useRef(0);
@@ -223,12 +233,16 @@ export default function ProfileScreen() {
       }
     }).catch(() => {});
     getRevenueCatUserId().then(setRcUserId).catch(() => {});
+    getNotificationPermissionState().then(setPermState).catch(() => {});
     getSkilledOccupations()
       .then((snapshot) => setAllOccupations(snapshot.items))
       .catch((err) => console.warn('[profile] Occupations refresh failed:', err));
 
     const appStateSubscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
+      // The user may have changed the OS permission in Settings — refresh
+      // the Notification Preferences status row when they come back.
+      void getNotificationPermissionState().then(setPermState).catch(() => {});
       void getSkilledOccupations()
         .then((snapshot) => setAllOccupations(snapshot.items))
         .catch((err) => console.warn('[profile] Occupations refresh failed:', err));
@@ -246,6 +260,46 @@ export default function ProfileScreen() {
     await syncSubscriptionStatus();
     const updated = await getProfile();
     setProfile(updated);
+  };
+
+  // ── Notification Preferences ──────────────────────────────────────────
+  // Every toggle persists to the profile AND reconciles the device's FCM
+  // topic subscriptions immediately, so what Profile shows is what the
+  // backend can actually target.
+  const updateNotifPref = async (patch: Partial<UserProfile>) => {
+    hapticTap();
+    const nextProfile = { ...profile, ...patch };
+    setProfile(nextProfile);
+    try { await saveProfile(patch); } catch {}
+    try {
+      await applyNotificationPreferences(
+        preferencesFromProfile(nextProfile),
+        notificationStatesFromProfile(nextProfile),
+      );
+    } catch {}
+  };
+
+  const handleEnableNotifications = async () => {
+    hapticTap();
+    if (permState === 'denied') {
+      // After a denial the OS will not show the prompt again — the only
+      // re-enable path is the system Settings app.
+      try { await Linking.openSettings(); } catch {}
+      return;
+    }
+    try {
+      const [userId, rcId] = await Promise.all([
+        getWatchlistUid().catch(() => undefined),
+        getRevenueCatUserId().catch(() => undefined),
+      ]);
+      await enableNotifications(
+        notificationStatesFromProfile(profile),
+        userId ?? undefined,
+        rcId ?? undefined,
+        preferencesFromProfile(profile),
+      );
+    } catch {}
+    getNotificationPermissionState().then(setPermState).catch(() => {});
   };
 
   const saveName = async () => {
@@ -847,10 +901,98 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.sectionLabel, { color: Colors.textMuted }]}>Alerts</Text>
+        <Text style={[styles.sectionLabel, { color: Colors.textMuted }]}>Notification Preferences</Text>
         <View style={[styles.card, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
+          {permState === 'denied' ? (
+            <SettingRow
+              icon="notifications-off-outline"
+              label="Notifications are off"
+              value="Open Settings to re-enable"
+              onPress={handleEnableNotifications}
+              showArrow
+            />
+          ) : permState === 'undetermined' ? (
+            <SettingRow
+              icon="notifications-outline"
+              label="Turn on notifications"
+              value="Off"
+              onPress={handleEnableNotifications}
+              showArrow
+            />
+          ) : (
+            <SettingRow
+              icon="notifications-outline"
+              label="Notifications"
+              value={permState === 'granted' ? 'On' : '…'}
+            />
+          )}
+          <ToggleRow
+            icon="scale-outline"
+            label="Visa & law changes"
+            subtitle="Always on — law changes go to every user"
+            value
+            disabled
+            onValueChange={() => {}}
+          />
+          <ToggleRow
+            icon="mail-open-outline"
+            label="SkillSelect rounds"
+            subtitle="Invitation rounds and points cut-offs"
+            value={profile.notifSkillselect ?? true}
+            onValueChange={(v) => void updateNotifPref({ notifSkillselect: v })}
+          />
+          <ToggleRow
+            icon="time-outline"
+            label="Processing times"
+            subtitle="Visa processing-time changes"
+            value={profile.notifProcessingTimes ?? true}
+            onValueChange={(v) => void updateNotifPref({ notifProcessingTimes: v })}
+          />
+          <ToggleRow
+            icon="list-outline"
+            label="Occupation list changes"
+            subtitle="Occupations added or removed from skilled lists"
+            value={profile.notifOccupationLists ?? true}
+            onValueChange={(v) => void updateNotifPref({ notifOccupationLists: v })}
+          />
+          <ToggleRow
+            icon="map-outline"
+            label="State nominations"
+            subtitle={
+              notificationStatesFromProfile(profile).length > 0
+                ? `For: ${notificationStatesFromProfile(profile).join(', ')}`
+                : 'Pick states in the States tab to target these'
+            }
+            value={profile.notifStateNominations ?? true}
+            onValueChange={(v) => void updateNotifPref({ notifStateNominations: v })}
+          />
+          <ToggleRow
+            icon="sunny-outline"
+            label="Daily briefing push"
+            subtitle="A push when your daily briefing is ready"
+            value={profile.dailyBriefingPush ?? false}
+            onValueChange={(v) => void updateNotifPref({ dailyBriefingPush: v })}
+          />
+          <ToggleRow
+            icon="mail-outline"
+            label="Weekly digest"
+            subtitle="One summary per week instead of per-update alerts"
+            value={profile.weeklyDigest ?? false}
+            onValueChange={(v) => void updateNotifPref({ weeklyDigest: v })}
+          />
           <SettingRow
-            icon="notifications-outline"
+            icon="location-outline"
+            label="States you follow"
+            value={
+              notificationStatesFromProfile(profile).length > 0
+                ? notificationStatesFromProfile(profile).join(', ')
+                : 'None selected'
+            }
+            onPress={() => router.push('/(tabs)/states' as any)}
+            showArrow
+          />
+          <SettingRow
+            icon="eye-outline"
             label="Occupation Watchlist"
             value={profile.isPremium ? 'Pro' : 'Free (1 item)'}
             onPress={() => router.push('/watchlist')}
@@ -949,19 +1091,6 @@ export default function ProfileScreen() {
             label="Refer a friend"
             value="Share MigrateAU with a friend"
             onPress={() => { hapticTap(); void shareReferral(); }}
-            showArrow
-          />
-          <SettingRow
-            icon="mail-outline"
-            label="Weekly digest"
-            value={profile.weeklyDigest ? 'On — one summary per week' : 'Off'}
-            onPress={async () => {
-              hapticTap();
-              const next = !profile.weeklyDigest;
-              setProfile({ ...profile, weeklyDigest: next });
-              try { await saveProfile({ weeklyDigest: next }); } catch {}
-              try { await setWeeklyDigestSubscription(next); } catch {}
-            }}
             showArrow
           />
           <SettingRow
@@ -1448,6 +1577,38 @@ function SettingRow({
         }
       </View>
     </TouchableOpacity>
+  );
+}
+
+function ToggleRow({
+  icon, label, subtitle, value, onValueChange, disabled, last,
+}: {
+  icon: string; label: string; subtitle?: string; value: boolean;
+  onValueChange: (v: boolean) => void; disabled?: boolean; last?: boolean;
+}) {
+  const Colors = useColors();
+  return (
+    <View style={[rowStyles.row, !last && rowStyles.rowBorder, !last && { borderBottomColor: Colors.divider }]}>
+      <View style={[rowStyles.iconWrap, { backgroundColor: Colors.background }]}>
+        <Ionicons name={icon as any} size={18} color={disabled ? Colors.textMuted : Colors.textSecondary} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[rowStyles.label, { color: Colors.textPrimary }]} numberOfLines={1}>{label}</Text>
+        {subtitle ? (
+          <Text style={{ fontSize: FontSize.xs, color: Colors.textMuted, marginTop: 1 }} numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        disabled={disabled}
+        trackColor={{ false: Colors.border, true: Colors.secondary + '70' }}
+        thumbColor={value ? Colors.secondary : Colors.textMuted}
+        accessibilityLabel={label}
+      />
+    </View>
   );
 }
 

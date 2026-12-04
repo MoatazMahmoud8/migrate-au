@@ -9,13 +9,25 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, LightColors, CategoryColors, FontFamily, FontSize, OnDark } from '../constants/theme';
 import { ThemeProvider as AppThemeProvider, useColors, useTheme } from '../constants/ThemeContext';
 import { useEffect, useState } from 'react';
-import { initNotifications, onReadChange, getReadIds } from '../utils/notifications';
+import {
+  initNotifications,
+  enableNotifications,
+  applyNotificationPreferences,
+  preferencesFromProfile,
+  notificationStatesFromProfile,
+  getNotificationPermissionState,
+  hasNotificationPrimingBeenShown,
+  markNotificationPrimingShown,
+  onReadChange,
+  getReadIds,
+} from '../utils/notifications';
 import { refreshLatestRound } from '../utils/latestRound';
 import { initRevenueCat, syncSubscriptionStatus, getRevenueCatUserId } from '../utils/iap';
 import { getWatchlistUid } from '../utils/firebaseAuth';
 import { selection } from '../utils/haptics';
 import { getProfile, saveProfile } from '../utils/storage';
 import OnboardingModal from '../components/OnboardingModal';
+import NotificationPrimingModal from '../components/NotificationPrimingModal';
 import { refreshProcessingTimes } from '../utils/processingTimes';
 import { refreshMergedOccupations } from '../utils/skilledOccupations';
 import { maybePromptForRating } from '../utils/rateApp';
@@ -147,6 +159,7 @@ function RootLayout() {
     Inter_700Bold,
     Inter_800ExtraBold,
   });
+  const [primingVisible, setPrimingVisible] = useState(false);
   useEffect(() => {
     if (fontsLoaded || fontError) {
       SplashScreen.hideAsync().catch(() => {});
@@ -167,6 +180,14 @@ function RootLayout() {
         void refreshMergedOccupations().catch(() => {});
         void refreshFeatureFlags().catch(() => {});
         void getAppDataManifest({ force: true }).catch(() => {});
+        // Keep FCM topics in sync with Profile preferences / followed
+        // states (either may have changed while the app was backgrounded).
+        void getProfile()
+          .then((p) => applyNotificationPreferences(
+            preferencesFromProfile(p),
+            notificationStatesFromProfile(p),
+          ))
+          .catch(() => {});
       }
     });
 
@@ -182,11 +203,18 @@ function RootLayout() {
         const revenueCatId = await getRevenueCatUserId().catch(() => undefined);
         const userId = await getWatchlistUid().catch(() => undefined);
         console.log('[_layout] Initializing notifications...');
-        
+
+        // Topics are preference-driven: only the states on the user's
+        // profile (subscribedStates, falling back to pinnedStates) and the
+        // categories they left on in Profile → Notification Preferences.
+        // Subscribing everyone to every state (the old behaviour) made
+        // state targeting meaningless and trained users to mute the app.
+        const notifProfile = await getProfile().catch(() => null);
         const notifInitSuccess = await initNotifications(
-          ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'],
+          notificationStatesFromProfile(notifProfile),
           userId ?? undefined,
-          revenueCatId ?? undefined
+          revenueCatId ?? undefined,
+          { preferences: preferencesFromProfile(notifProfile) },
         );
         
         if (!notifInitSuccess) {
@@ -244,7 +272,13 @@ function RootLayout() {
 
     // First-launch onboarding
     getProfile().then((p) => {
-      if (!p.onboardingComplete) setOnboardingVisible(true);
+      if (!p.onboardingComplete) {
+        setOnboardingVisible(true);
+      } else {
+        // Returning user who has seen the app's value but never decided on
+        // notifications: offer the priming sheet (never the raw OS prompt).
+        void maybeShowNotificationPriming();
+      }
     });
 
     // Once-per-day processing-time refresh (silent; screen also pull-to-refreshes)
@@ -423,12 +457,57 @@ function RootLayout() {
     };
   }, []);
 
+  // Show the value-first priming sheet only when the OS permission has
+  // never been decided and the sheet hasn't been shown before. The OS
+  // prompt itself is triggered exclusively by the sheet's Enable button
+  // (or Profile) — see utils/notifications.ts.
+  const maybeShowNotificationPriming = async () => {
+    try {
+      const [permission, primingShown] = await Promise.all([
+        getNotificationPermissionState(),
+        hasNotificationPrimingBeenShown(),
+      ]);
+      if (permission === 'undetermined' && !primingShown) {
+        setPrimingVisible(true);
+      }
+    } catch {}
+  };
+
   const closeOnboarding = async () => {
     setOnboardingVisible(false);
     try {
       const p = await getProfile();
       await saveProfile({ ...p, onboardingComplete: true });
     } catch {}
+    // Onboarding has just shown the user what the app does — this is the
+    // value-first moment to offer notifications.
+    void maybeShowNotificationPriming();
+  };
+
+  const handlePrimingEnable = async () => {
+    setPrimingVisible(false);
+    try {
+      const [profile, userId, revenueCatId] = await Promise.all([
+        getProfile().catch(() => null),
+        getWatchlistUid().catch(() => undefined),
+        getRevenueCatUserId().catch(() => undefined),
+      ]);
+      await enableNotifications(
+        notificationStatesFromProfile(profile),
+        userId ?? undefined,
+        revenueCatId ?? undefined,
+        preferencesFromProfile(profile),
+      );
+    } catch (err) {
+      console.warn('[_layout] enableNotifications after priming failed:', err);
+    }
+  };
+
+  const handlePrimingSkip = async () => {
+    setPrimingVisible(false);
+    // Remember the choice so we never nag again; the user can still turn
+    // notifications on any time in Profile → Notification Preferences.
+    await markNotificationPrimingShown().catch(() => {});
   };
 
   if (!fontsLoaded && !fontError) return null;
@@ -436,6 +515,11 @@ function RootLayout() {
   return (
     <AppThemeProvider>
       <RootLayoutContent unread={unread} onboardingVisible={onboardingVisible} closeOnboarding={closeOnboarding} />
+      <NotificationPrimingModal
+        visible={primingVisible}
+        onEnable={handlePrimingEnable}
+        onSkip={handlePrimingSkip}
+      />
     </AppThemeProvider>
   );
 }
