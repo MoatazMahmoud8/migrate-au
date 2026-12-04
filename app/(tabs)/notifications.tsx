@@ -430,7 +430,7 @@ export default function NotificationsScreen() {
           <Text style={[styles.emptyText, { color: Colors.textSecondary }]}>{feed.length === 0 ? 'No updates yet' : 'No updates for this filter'}</Text>
           <Text style={[styles.emptySubtext, { color: Colors.textMuted }]}>
             {feed.length === 0
-              ? "You'll be notified instantly when Home Affairs, states, or occupation lists change."
+              ? "You'll be notified when Home Affairs, states, or occupation lists change — we check the official sources every few hours on weekdays."
               : 'Try changing your filter or check back later.'}
           </Text>
         </ScrollView>

@@ -21,7 +21,7 @@ export interface VisaFeeEntry {
 }
 
 /** ISO date of when the bundled fees were last verified. */
-export const VISA_FEES_SNAPSHOT_DATE = '2026-07-29';
+export const VISA_FEES_SNAPSHOT_DATE = '2026-12-04';
 
 export const VISA_FEES: VisaFeeEntry[] = [
   // ─── Skilled ──────────────────────────────────────────────────────
@@ -55,11 +55,11 @@ export const VISA_FEES: VisaFeeEntry[] = [
   { subclass: '485', fee: 'AUD $5,750', note: 'Family: +$2,875 per adult · +$1,450 per child' },
 
   // ─── Family — Partner ─────────────────────────────────────────────
-  { subclass: '300', fee: 'AUD $9,095', note: 'Prospective marriage (fiancé)' },
+  { subclass: '300', fee: 'AUD $11,710', note: 'Prospective marriage (fiancé)' },
   { subclass: '309', fee: 'AUD $11,710' },
-  { subclass: '100', fee: 'AUD $4,550', note: '2nd instalment paid on permanent grant' },
+  { subclass: '100', fee: 'No charge', note: 'Permanent stage — included in the Subclass 309 application charge' },
   { subclass: '820', fee: 'AUD $11,710' },
-  { subclass: '801', fee: 'AUD $4,550', note: '2nd instalment paid on permanent grant' },
+  { subclass: '801', fee: 'No charge', note: 'Permanent stage — included in the Subclass 820 application charge' },
 
   // ─── Family — Children ────────────────────────────────────────────
   { subclass: '101', fee: 'AUD $2,615', note: 'Child (offshore)' },

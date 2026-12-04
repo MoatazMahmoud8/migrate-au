@@ -4,7 +4,7 @@
  * Pro feature: Occupation Watchlist.
  *
  * The user picks occupations + visa subclass + minimum points + (optional)
- * states. The backend pushes a targeted FCM message the moment a SkillSelect
+ * states. The backend pushes a targeted FCM message when a SkillSelect
  * round invites that occupation at-or-below the chosen points threshold for
  * one of the matching states.
  *
@@ -242,7 +242,7 @@ export default function WatchlistScreen() {
                 <Ionicons name="notifications-outline" size={42} color={Colors.textMuted} />
                 <Text style={[styles.emptyTitle, {color: Colors.textPrimary}]}>No watchlist items yet</Text>
                 <Text style={[styles.emptyBody, { color: Colors.textSecondary }]}>
-                  Add an occupation to get pinged the moment its SkillSelect round drops at-or-below your points.
+                  Add an occupation to get alerted when a SkillSelect round drops at-or-below your points — we check official sources every few hours on weekdays.
                 </Text>
                 <TouchableOpacity
                   style={[styles.emptyAddBtn, { backgroundColor: Colors.secondary }]}
@@ -443,7 +443,7 @@ export default function WatchlistScreen() {
         onClose={() => setPaywallVisible(false)}
         userId={userId}
         title="Unlock unlimited watchlist"
-        message="Pro lets you watch every occupation that matters to your migration journey and get instant alerts the moment your round drops."
+        message="Pro lets you watch every occupation that matters to your migration journey and get alerts when your round drops — we check official sources every few hours on weekdays."
         feature="watchlist"
       />
     </View>

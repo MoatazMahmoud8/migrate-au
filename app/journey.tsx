@@ -186,7 +186,7 @@ export default function JourneyScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.visaJourneyTitle}>My Step-by-Step Visa {derivedVisa} Journey</Text>
               <Text style={styles.visaJourneySub}>
-                {derivedAnzsco ? 'Personalised to your occupation' : 'English test → Assessment → EOI → Grant'}
+                {derivedAnzsco ? 'Based on the occupation in your profile' : 'English test → Assessment → EOI → Grant'}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />

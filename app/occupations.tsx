@@ -419,9 +419,9 @@ const FEDERAL_VISA_CONDITIONS: Record<string, FederalVisaCondition> = {
     summary: 'Temporary visa for eligible recent graduates with Australian study.',
     pathway: 'Graduate · Temporary',
     category: 'provisional',
-    fee: 'AUD $1,730 (primary applicant)',
-    familyFeeAdult: 'AUD $575 per adult',
-    familyFeeChild: 'AUD $290 per child',
+    fee: 'AUD $5,750 (primary applicant)',
+    familyFeeAdult: 'AUD $2,875 per adult',
+    familyFeeChild: 'AUD $1,450 per child',
     processingTime: '2 – 6 months',
     points: ['Must have completed an eligible Australian qualification', 'Applied within 6 months of completing studies', 'Age and qualification rules apply', 'Competent English required'],
     sourceUrl: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485',
@@ -2564,7 +2564,7 @@ export default function OccupationsScreen() {
                                 <View style={styles.notSponsoredHeader}>
                                   <Ionicons name="close-circle" size={18} color={Colors.warning} />
                                   <Text style={[styles.notSponsoredTitle, {color: Colors.textPrimary}]}>
-                                    Not eligible — SC {selectedVisa} in {expandedState}
+                                    Not listed — SC {selectedVisa} in {expandedState}
                                   </Text>
                                 </View>
                                 <Text style={[styles.notSponsoredReason, {color: Colors.textPrimary}]}>

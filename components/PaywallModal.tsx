@@ -36,8 +36,8 @@ const BENEFITS = [
   },
   {
     icon: 'notifications-outline',
-    title: 'Instant Round & Quota Alerts',
-    text: 'Get notified immediately when SkillSelect rounds run or your target state opens',
+    title: 'Round & Quota Alerts',
+    text: 'Get notified when SkillSelect rounds run or your target state opens — we check official sources every few hours on weekdays',
   },
   {
     icon: 'stats-chart-outline',
@@ -52,7 +52,7 @@ const BENEFITS = [
 ];
 
 const PAYWALL_SUBTITLE =
-  'Get real-time invitation alerts, cutoff score history, and unlimited questions to the AI information guide.';
+  'Get invitation alerts when our checks detect a change, cutoff score history, and unlimited questions to the AI information guide.';
 
 export function PaywallModal({ visible, onClose, userId, title, message, feature }: PaywallModalProps) {
   const Colors = useColors();
@@ -101,13 +101,13 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
       case 'aiMessages':
         return 'You\'ve reached your free daily limit. Upgrade to Pro for unlimited AI questions.';
       case 'calculator':
-        return 'Track every point in your visa strategy. 3 calculations per month limits your planning. Go unlimited with Premium.';
+        return 'Work through the published points rules as often as you like. The free tier allows 3 calculations per month — Premium is unlimited.';
       case 'anzscoSearches':
         return 'Find the perfect occupation for your visa. Free tier limits research. Search unlimited occupations.';
       case 'journey':
         return 'One visa application? You deserve to track multiple pathways (189, 491, state nomination) simultaneously.';
       case 'realtimeAlerts':
-        return 'SkillSelect rounds aren\'t run to a fixed public schedule. Get alerted the moment a round or state opening is published — not in a daily summary.';
+        return 'SkillSelect rounds aren\'t run to a fixed public schedule. We check the official sources every few hours on weekdays and alert you when a round or state opening is detected — not in a daily summary.';
       case 'pdfExport':
         return 'Export your visa journey as a PDF — keep official records, share with agents, save offline.';
       default:

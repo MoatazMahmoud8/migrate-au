@@ -21,19 +21,19 @@ const SLIDES = [
   {
     icon: 'compass-outline',
     title: 'Welcome to MigrateAU',
-    desc: 'Find your visa pathway in 3 minutes. Calculate points, explore states, and get instant AI guidance.',
+    desc: 'Calculate points, explore states and nomination lists, and ask the AI information guide — all from official published sources.',
     colorKey: 'secondary',
   },
   {
     icon: 'map-outline',
     title: 'Track Your Journey',
-    desc: 'Follow the 5-stage Golden Path: Assess → EOI → Invite → Apply → Granted. Pin states for instant alerts.',
+    desc: 'Follow the 5-stage Golden Path: Assess → EOI → Invite → Apply → Granted. Pin states to get alerts when official sources change.',
     colorKey: 'accent',
   },
   {
     icon: 'sparkles-outline',
     title: 'Aria AI — 24/7 Guide',
-    desc: 'Ask anything about published visa rules, points and deadlines. An official-source guide in your pocket — not a migration agent.',
+    desc: 'Ask anything about published visa rules, points and deadlines. An official-source guide in your pocket — not a migration agent. Powered by Google Gemini: your questions are sent to Google to generate answers.',
     colorKey: 'accentPurple',
   },
 ] as const;

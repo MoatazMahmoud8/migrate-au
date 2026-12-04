@@ -269,7 +269,7 @@ export const ALL_VISAS: VisaEntry[] = [
     code: '100', name: 'Partner (Offshore - Permanent)', icon: 'heart-outline', type: 'Permanent', category: 'Family',
     subclasses: ['100 – Permanent (after 2 years on 309)'],
     conditions: ['Transition from 309 (Temporary)', 'After 2 years relationship duration', 'Continue living with sponsor in Australia'],
-    fee: 'AUD $4,550 (2nd instalment on permanent grant)',
+    fee: 'No additional charge — included in the Subclass 309 application charge',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/partner-offshore',
   },
   {
@@ -346,7 +346,7 @@ export const ALL_VISAS: VisaEntry[] = [
     code: '300', name: 'Prospective Marriage (Fiancé)', icon: 'diamond-outline', type: 'Temporary', category: 'Family',
     subclasses: ['300 – Prospective Marriage'],
     conditions: ['Intend to marry Australian citizen/PR/eligible NZ citizen', 'Must marry within 9 months of entry', 'Both parties must be free to marry', 'Apply from outside Australia'],
-    fee: 'AUD $9,095',
+    fee: 'AUD $11,710',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/prospective-marriage-300',
   },
   {
@@ -374,7 +374,7 @@ export const ALL_VISAS: VisaEntry[] = [
     code: '801', name: 'Partner (Onshore - Permanent)', icon: 'heart-outline', type: 'Permanent', category: 'Family',
     subclasses: ['801 – Permanent (after 2 years on 820)'],
     conditions: ['Transition from 820 (Temporary)', 'After 2 years relationship duration', 'Continue living with sponsor in Australia'],
-    fee: 'AUD $4,550 (2nd instalment on permanent grant)',
+    fee: 'No additional charge — included in the Subclass 820 application charge',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/partner-onshore',
   },
   {

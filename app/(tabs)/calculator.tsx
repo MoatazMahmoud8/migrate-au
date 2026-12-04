@@ -138,14 +138,12 @@ function ScoreRing({ score, eligible }: { score: number; eligible: boolean }) {
           <Text style={[ring.pts, {color: Colors.textPrimary}]}>points</Text>
           <View style={[ring.badge, { backgroundColor: color + '20', borderColor: color + '40' }]}>
             <Text style={[ring.badgeText, { color }]}>
-              {eligible ? '✓ Meets the 65-point minimum score' : `Need ${65 - score} more`}
+              {eligible ? '✓ Meets the 65-point minimum score' : `${65 - score} points below 65 on the factors counted so far`}
             </Text>
           </View>
-          {eligible && (
-            <Text style={[ring.barLabel, { color: Colors.textSecondary, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }]}>
-              An estimate from the figures you entered — not an eligibility assessment. Invitations depend on ranking and other criteria.
-            </Text>
-          )}
+          <Text style={[ring.barLabel, { color: Colors.textSecondary, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }]}>
+            An estimate from the figures you entered — not an eligibility assessment. Invitations depend on ranking and other criteria.
+          </Text>
         </View>
 
         {/* Progress bar */}
@@ -262,6 +260,16 @@ export default function CalculatorScreen() {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 100, paddingTop: Platform.OS === 'ios' ? 110 : 96 }}
     >
+      {/* Persistent incomplete-calculation banner (legal C1) — always visible,
+          before and after a result, because the scoring model does not yet
+          count education, specialist education or single-applicant points. */}
+      <View style={[styles.prefillBanner, { backgroundColor: `${Colors.warning}14`, borderColor: `${Colors.warning}40`, alignItems: 'flex-start' }]}>
+        <Ionicons name="alert-circle-outline" size={14} color={Colors.warning} style={{ marginTop: 1 }} />
+        <Text style={[styles.prefillBannerText, { color: Colors.warning, flex: 1 }]}>
+          This calculator does not yet count education qualifications, specialist education or single-applicant points. Your published-test score may be 15–30 points higher than the total shown.
+        </Text>
+      </View>
+
       {prefilledAnzsco && (
         <View style={[styles.prefillBanner, { backgroundColor: `${Colors.secondary}14`, borderColor: `${Colors.secondary}40` }]}>
           <Ionicons name="pricetag-outline" size={14} color={Colors.secondary} />

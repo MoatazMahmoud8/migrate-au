@@ -21,7 +21,7 @@ import { useColors } from '../constants/ThemeContext';
  */
 
 const BENEFITS: Array<{ icon: string; text: string }> = [
-  { icon: 'scale-outline', text: 'Visa law and policy changes, the moment they are published' },
+  { icon: 'scale-outline', text: 'Visa law and policy changes — we check official sources every few hours on weekdays' },
   { icon: 'mail-open-outline', text: 'SkillSelect invitation rounds and points cut-offs' },
   { icon: 'map-outline', text: 'Nomination openings and closures for the states you follow' },
   { icon: 'time-outline', text: 'Processing-time changes for your visa subclass' },

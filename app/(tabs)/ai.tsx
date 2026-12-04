@@ -33,10 +33,10 @@ import { useLocalSearchParams } from 'expo-router';
 // The client only forwards the conversation history.
 
 const SUGGESTIONS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
-  { icon: 'map-outline', text: 'Map my Golden Path — I have 85 points' },
-  { icon: 'warning-outline', text: 'My IELTS expires in 4 months, what should I do?' },
-  { icon: 'location-outline', text: 'Best state for ANZSCO 261313?' },
-  { icon: 'trophy-outline', text: 'How do I reach 95+ points?' },
+  { icon: 'calculator-outline', text: 'What are the published points factors for subclass 189?' },
+  { icon: 'map-outline', text: 'How does state nomination work?' },
+  { icon: 'language-outline', text: 'What English tests does Home Affairs accept?' },
+  { icon: 'location-outline', text: 'What are the published criteria for ANZSCO 261313?' },
 ];
 
 export default function AiScreen() {
@@ -230,6 +230,7 @@ export default function AiScreen() {
                 immi.homeaffairs.gov.au
               </Text>
               {' '}before making decisions.
+              {'\n'}Your questions are sent to Google's Gemini AI to generate answers and may be cached on our servers — please don't include identifying details.
             </Text>
           </View>
         </View>

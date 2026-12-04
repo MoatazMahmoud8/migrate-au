@@ -123,7 +123,7 @@ function deriveNextAction(
   if (followedStates.length === 0) {
     return {
       label: 'Follow a state program',
-      helper: 'Get an alert the moment your state opens nominations or changes criteria.',
+      helper: 'Get an alert when your state opens nominations or changes criteria — we check official sources every few hours on weekdays.',
       cta: 'Browse states',
       iconName: 'flag-outline',
       onPress: (router) => router.push('/(tabs)/states' as any),

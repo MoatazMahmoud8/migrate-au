@@ -89,7 +89,7 @@ const TESTS: TestData[] = [
       { code: '500',     name: 'Student Visa',             color: CategoryColors.purpleDark, level: 'Varies',     score: 'Set by institution',  notes: ['University degrees: typically IELTS 6.0–6.5', 'TAFE/VET: typically 5.5', 'English schools: typically 4.5–5.5'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500' },
     ],
     centers: [
-      { label: 'IDP Australia — Book IELTS',      sublabel: 'Official administrator · real-time seat availability', url: 'https://ielts.idp.com/australia', badge: 'Official' },
+      { label: 'IDP Australia — Book IELTS',      sublabel: 'Official administrator · book on their site', url: 'https://ielts.idp.com/australia', badge: 'Official' },
       { label: 'British Council Australia',       sublabel: 'Co-owner of IELTS · centres in major cities',         url: 'https://www.britishcouncil.org.au/exam/ielts', badge: 'Official' },
       { label: 'IELTS.org — Test Centre Search',  sublabel: 'Find any approved venue worldwide',                    url: 'https://www.ielts.org' },
     ],
