@@ -104,7 +104,7 @@ function deriveNextAction(
   if (!profile || !profile.onboardingComplete) {
     return {
       label: 'Set up your profile',
-      helper: 'Answer a few questions so we can tailor eligibility and alerts.',
+      helper: 'Answer a few questions so we can tailor your alerts and the information you see.',
       cta: 'Start onboarding',
       iconName: 'sparkles-outline',
       onPress: (router) => router.push('/(tabs)/profile' as any),

@@ -18,7 +18,7 @@ export function UsageMeter({ feature, remaining, onUpgradePress, isPremium }: Us
 
   const featureLabel: Record<typeof feature, { name: string; icon: string }> = {
     calculator: { name: 'Points Calculations', icon: 'calculator-outline' },
-    aiMessages: { name: 'AI Consultations', icon: 'sparkles-outline' },
+    aiMessages: { name: 'AI Questions', icon: 'sparkles-outline' },
     anzscoSearches: { name: 'Occupation Searches', icon: 'briefcase-outline' },
   };
 

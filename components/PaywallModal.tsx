@@ -32,7 +32,7 @@ const BENEFITS = [
   {
     icon: 'sparkles-outline',
     title: 'Unlimited Aria AI',
-    text: 'Deep visa scenario analysis, partner points check & eligibility advice (Free limited to 3/day)',
+    text: 'Work through visa scenarios, check partner points and explore published eligibility criteria (Free limited to 3/day)',
   },
   {
     icon: 'notifications-outline',
@@ -41,8 +41,8 @@ const BENEFITS = [
   },
   {
     icon: 'stats-chart-outline',
-    title: '18-Month Cutoff Trends & Odds',
-    text: 'View historical invitation scores and minimum cutoff trends for your ANZSCO',
+    title: '18-Month Cutoff History',
+    text: 'See the lowest invited scores in past rounds for your ANZSCO — history, not a prediction',
   },
   {
     icon: 'star-outline',
@@ -52,7 +52,7 @@ const BENEFITS = [
 ];
 
 const PAYWALL_SUBTITLE =
-  'Get real-time invitation alerts, cutoff score trends, and unlimited AI case evaluation.';
+  'Get real-time invitation alerts, cutoff score history, and unlimited questions to the AI information guide.';
 
 export function PaywallModal({ visible, onClose, userId, title, message, feature }: PaywallModalProps) {
   const Colors = useColors();
@@ -99,7 +99,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
   const getFeatureMessage = () => {
     switch (feature) {
       case 'aiMessages':
-        return 'You\'ve reached your free daily limit. Upgrade to Pro for unlimited AI visa audits.';
+        return 'You\'ve reached your free daily limit. Upgrade to Pro for unlimited AI questions.';
       case 'calculator':
         return 'Track every point in your visa strategy. 3 calculations per month limits your planning. Go unlimited with Premium.';
       case 'anzscoSearches':
@@ -107,7 +107,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
       case 'journey':
         return 'One visa application? You deserve to track multiple pathways (189, 491, state nomination) simultaneously.';
       case 'realtimeAlerts':
-        return 'Miss one SkillSelect round and you\'re waiting 6+ months. Get real-time alerts on your phone, not daily summaries.';
+        return 'SkillSelect rounds aren\'t run to a fixed public schedule. Get alerted the moment a round or state opening is published — not in a daily summary.';
       case 'pdfExport':
         return 'Export your visa journey as a PDF — keep official records, share with agents, save offline.';
       default:
@@ -128,13 +128,6 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
           </TouchableOpacity>
 
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} bounces={false}>
-            {/* Social Proof Banner */}
-            <View style={styles.socialProof}>
-              <Text style={[styles.socialProofText, { color: Colors.textSecondary }]}>
-                ⭐ 4.8 rated — Join thousands of applicants tracking their PR journey
-              </Text>
-            </View>
-
             {/* Hero */}
             <View style={styles.hero}>
               <LinearGradient colors={['#3D1F8A', '#5B2D9E']} style={styles.heroIcon}>
@@ -228,6 +221,33 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
 
             {/* CTAs — above the fold */}
             <View style={styles.actions}>
+              {/* Trial CTA — annual plan hero: 7-day free trial via the
+                  store-configured intro offer on the annual package. */}
+              {selectedCycle === 'yearly' && (
+                <TouchableOpacity
+                  style={styles.primaryBtn}
+                  onPress={handleStartTrial}
+                  disabled={loading}
+                  activeOpacity={0.85}
+                >
+                  <LinearGradient
+                    colors={[Colors.secondary, '#FFB800']}
+                    start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                    style={styles.primaryBtnGrad}
+                  >
+                    {loading ? (
+                      <ActivityIndicator color={Colors.primaryDark} />
+                    ) : (
+                      <>
+                        <Ionicons name="gift-outline" size={18} color={Colors.primaryDark} />
+                        <Text style={[styles.primaryBtnText, { color: Colors.primaryDark }]}>
+                          Start 7-day free trial — then {yearlyPrice.amount}/yr
+                        </Text>
+                      </>
+                    )}
+                  </LinearGradient>
+                </TouchableOpacity>
+              )}
               {/* Primary: Subscribe (highlighted) */}
               <TouchableOpacity
                 style={styles.primaryBtn}
@@ -269,6 +289,9 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                   : selectedCycle === 'yearly'
                     ? `Billed annually at ${yearlyPrice.amount} · Auto-renews`
                     : `${monthlyPrice.amount}/month · Auto-renews`}
+              </Text>
+              <Text style={[styles.fineprint, { color: Colors.textMuted }]}>
+                General information from official sources only — not migration advice. For advice about your situation, consult a registered migration agent (OMARA register).
               </Text>
             </View>
 

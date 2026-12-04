@@ -118,9 +118,9 @@ function getStateStatusInfo(item: SkilledOccupation, s: StateCode): StateStatusI
 
   if (!reqs) {
     if (seedVisas.length > 0) {
-      return { kind: 'open', label: `Eligible for EOI (${seedVisas.join(' / ')})`, visas: seedVisas };
+      return { kind: 'open', label: `Listed for EOI (${seedVisas.join(' / ')}) in published criteria`, visas: seedVisas };
     }
-    return { kind: 'closed', label: 'Not Eligible', visas: [] };
+    return { kind: 'closed', label: 'Not listed in the published criteria we hold', visas: [] };
   }
 
   const sponsoredVisas = (['190', '491'] as const).filter((v) => reqs?.[v]?.status === 'sponsored');
@@ -159,7 +159,7 @@ function getStateStatusInfo(item: SkilledOccupation, s: StateCode): StateStatusI
     return { kind: 'conditional', label: reasons.join(' \u00b7 '), visas: sponsoredVisas };
   }
 
-  return { kind: 'open', label: `Eligible for EOI (${sponsoredVisas.join(' / ')})`, visas: sponsoredVisas };
+  return { kind: 'open', label: `Listed for EOI (${sponsoredVisas.join(' / ')}) in published criteria`, visas: sponsoredVisas };
 }
 
 /** First state that's Open, else first Conditional, else null (all closed). */
@@ -1300,7 +1300,7 @@ function StateCriteriaProLock({
             Unlock Full State Nomination Criteria & Stream Rules
           </Text>
           <Text style={[styles.proLockDesc, { color: Colors.textSecondary }]}>
-            See exact salary requirements, offshore pathway odds, and quota speeds.
+            See published salary thresholds, offshore criteria and how fast quotas have filled in past rounds.
           </Text>
           <TouchableOpacity
             style={[styles.proLockBtn, { backgroundColor: Colors.secondary }]}
@@ -2386,7 +2386,7 @@ export default function OccupationsScreen() {
                     return (
                     <>
                       <Text style={[styles.stateSummaryCounter, { color: openCount > 0 ? Colors.success : Colors.textMuted }]}>
-                        Eligible for EOI in {openCount} of {STATE_CODES.length} states
+                        Listed for EOI in {openCount} of {STATE_CODES.length} states
                       </Text>
                       <Text style={[styles.stateSummaryHelper, { color: Colors.textMuted }]}>
                         "On Skills List" means an occupation can be included in a SkillSelect Expression of Interest (EOI) — it isn't an immediate visa grant or direct lodgement.
@@ -2396,7 +2396,7 @@ export default function OccupationsScreen() {
                           snapshot card (off-screen) and launches the native share sheet. */}
                       <TouchableOpacity
                         onPress={() => {
-                          const nominationLabel = `Eligible for EOI in ${openCount} of ${STATE_CODES.length} states`;
+                          const nominationLabel = `Listed for EOI in ${openCount} of ${STATE_CODES.length} states`;
                           handleShareOccupationCard(selected, nominationLabel, openCount, STATE_CODES.length);
                         }}
                         activeOpacity={0.85}
@@ -2416,7 +2416,7 @@ export default function OccupationsScreen() {
                           kind: 'occupation',
                           anzsco: selected.anzsco,
                           name: selected.name,
-                          nominationStatus: `Eligible for EOI in ${openCount} of ${STATE_CODES.length} states`,
+                          nominationStatus: `Listed for EOI in ${openCount} of ${STATE_CODES.length} states`,
                           openStatesCount: openCount,
                           totalStatesCount: STATE_CODES.length,
                         }}

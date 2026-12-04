@@ -208,7 +208,7 @@ export default function AiScreen() {
           </LinearGradient>
 
           <Text style={[styles.emptyTitle, {color: Colors.textPrimary}]}>Hi, I'm Aria ✨</Text>
-          <Text style={[styles.emptySub, { color: Colors.textSecondary }]}>Your AI-powered Australian migration consultant</Text>
+          <Text style={[styles.emptySub, { color: Colors.textSecondary }]}>Your AI guide to published Australian migration information</Text>
 
           <View style={styles.suggestions}>
             {SUGGESTIONS.map((s) => (

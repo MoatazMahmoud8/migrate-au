@@ -55,7 +55,7 @@ const INDEX: SearchItem[] = [
   // Tools
   { id: 't-calc', category: 'tool', title: 'Points Calculator', subtitle: 'Calculate your skilled migration points', icon: 'calculator-outline', color: Colors.secondary, action: 'route', target: '/(tabs)/calculator' },
   { id: 't-eng',  category: 'tool', title: 'English Tests', subtitle: 'IELTS · PTE · TOEFL · CAE · OET scores', icon: 'book-outline', color: Colors.success, action: 'route', target: '/(tabs)/english-tests' },
-  { id: 't-aria', category: 'tool', title: 'Ask Aria AI', subtitle: '24/7 AI migration consultant', icon: 'sparkles-outline', color: '#A78BFA', action: 'route', target: '/(tabs)/ai' },
+  { id: 't-aria', category: 'tool', title: 'Ask Aria AI', subtitle: '24/7 AI information guide', icon: 'sparkles-outline', color: '#A78BFA', action: 'route', target: '/(tabs)/ai' },
   { id: 't-news', category: 'tool', title: 'Updates & Alerts', subtitle: 'Migration news per state', icon: 'notifications-outline', color: '#FB923C', action: 'route', target: '/(tabs)/notifications' },
   { id: 't-skl',  category: 'tool', title: 'Skills Occupation List', subtitle: 'CSOL · MLTSSL · STSOL · ROL — searchable in-app', icon: 'list-outline', color: Colors.accent, action: 'route', target: '/occupations' },
   { id: 't-proc', category: 'tool', title: 'Processing Times', subtitle: 'Latest DHA timeframes — in-app', icon: 'time-outline', color: '#FB923C', action: 'route', target: '/processing-times' },

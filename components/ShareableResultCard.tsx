@@ -30,7 +30,7 @@ export interface OccupationShareData {
   kind: 'occupation';
   anzsco: string;
   name: string;
-  nominationStatus: string; // e.g. "Eligible for EOI (190 / 491)"
+  nominationStatus: string; // e.g. "Listed for EOI (190 / 491) in published criteria"
   openStatesCount?: number;
   totalStatesCount?: number;
 }
@@ -130,7 +130,7 @@ function OccupationMetrics({ data }: { data: OccupationShareData }) {
       </View>
       {data.openStatesCount !== undefined && data.totalStatesCount !== undefined && (
         <Text style={styles.subMetric}>
-          Eligible for EOI in {data.openStatesCount} of {data.totalStatesCount} states
+          Listed for EOI in {data.openStatesCount} of {data.totalStatesCount} states
         </Text>
       )}
     </>

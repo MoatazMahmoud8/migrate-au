@@ -138,9 +138,14 @@ function ScoreRing({ score, eligible }: { score: number; eligible: boolean }) {
           <Text style={[ring.pts, {color: Colors.textPrimary}]}>points</Text>
           <View style={[ring.badge, { backgroundColor: color + '20', borderColor: color + '40' }]}>
             <Text style={[ring.badgeText, { color }]}>
-              {eligible ? '✓ Eligible' : `Need ${65 - score} more`}
+              {eligible ? '✓ Meets the 65-point minimum score' : `Need ${65 - score} more`}
             </Text>
           </View>
+          {eligible && (
+            <Text style={[ring.barLabel, { color: Colors.textSecondary, textAlign: 'center', marginTop: 6, paddingHorizontal: 12 }]}>
+              An estimate from the figures you entered — not an eligibility assessment. Invitations depend on ranking and other criteria.
+            </Text>
+          )}
         </View>
 
         {/* Progress bar */}
@@ -591,7 +596,7 @@ export default function CalculatorScreen() {
               </View>
             ))}
             <Text style={[styles.rowHint, { marginTop: 10, textAlign: 'center', fontSize: 11 }]}>
-              Ask Aria for a personalised Gap Audit 🇦🇺
+              Ask Aria to explain where points can be added under the published points table 🇦🇺
             </Text>
           </View>
         );
@@ -604,7 +609,7 @@ export default function CalculatorScreen() {
       onClose={() => setShowPaywall(false)}
       userId={profile?.userId || 'local_user'}
       title="Unlock Unlimited Calculations"
-        message="You've used your 3 free calculations for this month. Upgrade to Pro for unlimited access and start planning your visa strategy without limits."
+        message="You've used your 3 free calculations for this month. Upgrade to Pro for unlimited access and explore the published points rules without limits."
       feature="calculator"
     />
     </>

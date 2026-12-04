@@ -1403,7 +1403,7 @@ exports.onScraperUpdate = onDocumentWritten(
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ARIA CHAT — AI-Powered Visa Consultant with Response Caching
+// ARIA CHAT — AI Information Assistant with Response Caching
 // ─────────────────────────────────────────────────────────────────────────────
 
 const { onRequest } = require("firebase-functions/v2/https");
@@ -1421,11 +1421,11 @@ const COMMON_RESPONSES = {
   "how many points do i need": "🏆 **Points Required for Skilled Visas:**\n\n| Visa | Min Points | Competitive |\n|------|-----------|-------------|\n| SC 189 | 65 | 80-95+ |\n| SC 190 | 65 (incl. 5 state) | 70-85 |\n| SC 491 | 65 (incl. 15 regional) | 65-75 |\n\n📊 Recent 189 rounds: minimum 65-80 points depending on occupation.\n\n🚀 Next Step: Use the Points Calculator in the app to estimate your score.\n\n⚖️ Consult MARA for formal advice.",
   "what is skills assessment": "📋 **Skills Assessment** is a mandatory evaluation proving your qualifications match your nominated ANZSCO occupation.\n\n**Key Bodies:**\n- ACS (IT occupations)\n- Engineers Australia (Engineering)\n- VETASSESS (General professional)\n- TRA (Trades)\n- AHPRA (Health/Medical)\n\n**Process:** Submit qualifications + work references → 6-12 weeks → Outcome letter\n\n📍 Stage 1: Preparation\n🚀 Next Step: Identify your assessing authority in the Skill Assessment tab.\n\n⚖️ Consult MARA for formal advice.",
   "what is anzsco": "ANZSCO is the Australian & New Zealand Standard Classification of Occupations. It's used to identify your occupation for visa purposes. Example: 261313 = Software Developer. You need a positive skills assessment in your ANZSCO code.\n\n🚀 Next Step: Search your occupation in the Occupations tab.\n\n⚖️ Consult MARA for formal advice.",
-  "what visa should i apply for": "Main skilled visas:\n- **189** (65+ points, independent, fastest to PR)\n- **190** (60+ points, state-sponsored, +5 points)\n- **491** (45+ points, regional, provisional 5yr)\n\nCheck your points first, then choose based on your score and location preference.\n\n📍 Stage 2: Expression\n🚀 Next Step: Use the Points Calculator to see where you stand.\n\n⚖️ Consult MARA for formal advice.",
+  "what visa should i apply for": "Main skilled visas (published criteria):\n- **189** — independent, points-tested (65-point minimum score)\n- **190** — state-nominated (+5 nomination points toward the 65-point minimum)\n- **491** — regional, provisional 5yr (+15 nomination points toward the 65-point minimum)\n\nWhich one fits depends on your circumstances — a registered migration agent can advise on that.\n\n📍 Stage 2: Expression\n🚀 Next Step: Use the Points Calculator to estimate your score from the figures you enter.\n\n⚖️ Consult MARA for formal advice.",
   "how do i get pr": "🇦🇺 **5-Stage Path to PR:**\n\n1. **Preparation** — Skills assessment + English test\n2. **Expression** — Submit EOI on SkillSelect\n3. **Invitation** — Receive ITA (Invitation to Apply)\n4. **Lodgement** — Submit visa application + docs\n5. **Grant** — PR visa granted!\n\n⏱️ Timeline: 12-24 months typical\n\n📍 Stage 1: Preparation\n🚀 Next Step: Get your skills assessed and take an English test.\n\n⚖️ Consult MARA for formal advice.",
-  "hi": "G'day! 🇦🇺 I'm Aria, your Australian migration consultant. Ask me about:\n\n• Visa options (189/190/491)\n• Points calculation\n• ANZSCO codes & skills assessment\n• English tests (IELTS, PTE)\n• State nominations\n\nWhat can I help you with?",
-  "hello": "G'day! 🇦🇺 I'm Aria, your Australian migration consultant. Ask me about:\n\n• Visa options (189/190/491)\n• Points calculation\n• ANZSCO codes & skills assessment\n• English tests (IELTS, PTE)\n• State nominations\n\nWhat can I help you with?",
-  "hey": "G'day! 🇦🇺 I'm Aria, your Australian migration consultant. Ask me about:\n\n• Visa options (189/190/491)\n• Points calculation\n• ANZSCO codes & skills assessment\n• English tests (IELTS, PTE)\n• State nominations\n\nWhat can I help you with?",
+  "hi": "G'day! 🇦🇺 I'm Aria, your AI guide to published Australian migration information. Ask me about:\n\n• Visa options (189/190/491)\n• Points calculation\n• ANZSCO codes & skills assessment\n• English tests (IELTS, PTE)\n• State nominations\n\nWhat can I help you with?",
+  "hello": "G'day! 🇦🇺 I'm Aria, your AI guide to published Australian migration information. Ask me about:\n\n• Visa options (189/190/491)\n• Points calculation\n• ANZSCO codes & skills assessment\n• English tests (IELTS, PTE)\n• State nominations\n\nWhat can I help you with?",
+  "hey": "G'day! 🇦🇺 I'm Aria, your AI guide to published Australian migration information. Ask me about:\n\n• Visa options (189/190/491)\n• Points calculation\n• ANZSCO codes & skills assessment\n• English tests (IELTS, PTE)\n• State nominations\n\nWhat can I help you with?",
 };
 
 // Pre-populate cache on function initialization
@@ -1434,7 +1434,7 @@ for (const [key, response] of Object.entries(COMMON_RESPONSES)) {
 }
 
 
-const ARIA_SYSTEM_PROMPT = `You are Aria 🇦🇺 — Senior Australian Migration Consultant AI.
+const ARIA_SYSTEM_PROMPT = `You are Aria 🇦🇺 — an AI information assistant for Australian migration. You explain published rules, criteria and data from official sources. You do not give advice about any person's own case, do not assess eligibility, and do not recommend a visa. Where a question depends on personal circumstances, explain the general criteria and direct the user to a registered migration agent.
 
 ## SCOPE: Australian Migration Only
 - Skilled visas: 189, 190, 491, 482, 186, 485, 494
@@ -1485,7 +1485,7 @@ function getCacheKey(message) {
 // Check cache
 // Bump this whenever the ARIA_SYSTEM_PROMPT changes materially (e.g. verified
 // state URLs) so stale cached replies stop being served.
-const ARIA_CACHE_VERSION = "v2-state-urls";
+const ARIA_CACHE_VERSION = "v3-info-assistant";
 
 // Substrings that identify a cached reply built with outdated state URLs. Any
 // hit means we throw the cache entry away and re-ask the model with the new

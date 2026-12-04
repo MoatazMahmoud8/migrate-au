@@ -33,7 +33,7 @@ const SLIDES = [
   {
     icon: 'sparkles-outline',
     title: 'Aria AI — 24/7 Guide',
-    desc: 'Ask anything: visa options, points strategy, document deadlines. Like a MARA agent in your pocket.',
+    desc: 'Ask anything about published visa rules, points and deadlines. An official-source guide in your pocket — not a migration agent.',
     colorKey: 'accentPurple',
   },
 ] as const;
