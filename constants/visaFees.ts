@@ -30,7 +30,7 @@ export const VISA_FEES: VisaFeeEntry[] = [
   { subclass: '191', fee: 'AUD $4,640', note: 'Family: +$2,320 per adult · +$1,160 per child' },
   { subclass: '192', fee: 'AUD $505' },
   { subclass: '491', fee: 'AUD $6,140', note: 'Family: +$3,070 per adult · +$1,535 per child' },
-  { subclass: '858', fee: 'AUD $4,640', note: 'Family: +$2,320 per adult · +$1,160 per child' },
+  { subclass: '858', fee: 'AUD $6,235' },
   { subclass: '887', fee: 'AUD $4,640', note: 'Family: +$2,320 per adult · +$1,160 per child' },
 
   // ─── Employer ─────────────────────────────────────────────────────
@@ -43,8 +43,8 @@ export const VISA_FEES: VisaFeeEntry[] = [
   { subclass: '494', fee: 'AUD $6,140', note: 'Check the pricing estimator for dependant charges' },
 
   // ─── Working Holiday ──────────────────────────────────────────────
-  { subclass: '417', fee: 'AUD $635' },
-  { subclass: '462', fee: 'AUD $635' },
+  { subclass: '417', fee: 'AUD $840', note: 'First visa. Second/third visa: AUD $1,000' },
+  { subclass: '462', fee: 'AUD $840', note: 'First visa. Second visa: AUD $1,000' },
 
   // ─── Business ─────────────────────────────────────────────────────
   { subclass: '132', fee: 'AUD $5,885' },
@@ -52,13 +52,13 @@ export const VISA_FEES: VisaFeeEntry[] = [
   { subclass: '888', fee: 'AUD $5,885' },
 
   // ─── Graduate ─────────────────────────────────────────────────────
-  { subclass: '485', fee: 'AUD $1,730', note: 'Family: +$575 per adult · +$290 per child' },
+  { subclass: '485', fee: 'AUD $5,750', note: 'Family: +$2,875 per adult · +$1,450 per child' },
 
   // ─── Family — Partner ─────────────────────────────────────────────
   { subclass: '300', fee: 'AUD $9,095', note: 'Prospective marriage (fiancé)' },
-  { subclass: '309', fee: 'AUD $9,095', note: '+ AUD $4,550 second instalment when 100 is granted' },
+  { subclass: '309', fee: 'AUD $11,710' },
   { subclass: '100', fee: 'AUD $4,550', note: '2nd instalment paid on permanent grant' },
-  { subclass: '820', fee: 'AUD $9,095', note: '+ AUD $4,550 second instalment when 801 is granted' },
+  { subclass: '820', fee: 'AUD $11,710' },
   { subclass: '801', fee: 'AUD $4,550', note: '2nd instalment paid on permanent grant' },
 
   // ─── Family — Children ────────────────────────────────────────────
@@ -93,7 +93,7 @@ export const VISA_FEES: VisaFeeEntry[] = [
   { subclass: '590', fee: 'AUD $2,500', note: 'Student Guardian — concessions may apply' },
 
   // ─── Visitor ──────────────────────────────────────────────────────
-  { subclass: '600', fee: 'AUD $190', note: 'Tourist stream (offshore). Onshore extension: AUD $365' },
+  { subclass: '600', fee: 'AUD $250', note: 'Tourist stream (offshore). Onshore: AUD $630' },
   { subclass: '601', fee: 'AUD $20', note: 'Service charge via Australian ETA app' },
   { subclass: '602', fee: 'AUD $190', note: 'Medical Treatment' },
   { subclass: '651', fee: 'Free', note: 'eVisitor — eligible European passports only' },

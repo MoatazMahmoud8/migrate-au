@@ -142,7 +142,7 @@ export const ALL_VISAS: VisaEntry[] = [
     code: '858', name: 'National Innovation Visa', icon: 'bulb-outline', type: 'Permanent', category: 'Skilled',
     subclasses: ['858 – Distinguished talent/innovation'],
     conditions: ['Internationally recognised record of exceptional achievement', 'Nominated by an approved Australian body', 'Benefit to Australia in your field'],
-    fee: 'AUD $4,640',
+    fee: 'AUD $6,235',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/national-innovation-visa-858',
   },
   {
@@ -208,14 +208,14 @@ export const ALL_VISAS: VisaEntry[] = [
     code: '417', name: 'Working Holiday', icon: 'sunny-outline', type: 'Temporary', category: 'Working Holiday',
     subclasses: ['417 – First Working Holiday', '417 – Second (3 months regional work)', '417 – Third (6 months regional work)'],
     conditions: ['Passport from eligible country', 'Aged 18–30 (up to 35 for some countries)', 'Not accompanied by dependent children', 'Sufficient funds (AUD 5,000+)'],
-    fee: 'AUD $635',
+    fee: 'AUD $840',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/working-holiday-417',
   },
   {
     code: '462', name: 'Work and Holiday', icon: 'globe-outline', type: 'Temporary', category: 'Working Holiday',
     subclasses: ['462 – Work and Holiday'],
     conditions: ['Passport from participating country (e.g. USA, China, India)', 'Aged 18–30', 'Meet education/language requirements per country'],
-    fee: 'AUD $635',
+    fee: 'AUD $840',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462',
   },
   {
@@ -258,7 +258,7 @@ export const ALL_VISAS: VisaEntry[] = [
     code: '485', name: 'Temporary Graduate', icon: 'ribbon-outline', type: 'Temporary', category: 'Graduate',
     subclasses: ['485 – Graduate Work stream', '485 – Post-Study Work stream'],
     conditions: ['Completed eligible Australian study', 'Applied within 6 months of completing study', 'Meet English requirements (IELTS 6.0+)'],
-    fee: 'AUD $1,730',
+    fee: 'AUD $5,750',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485',
   },
 
@@ -353,7 +353,7 @@ export const ALL_VISAS: VisaEntry[] = [
     code: '309', name: 'Partner (Offshore - Temporary)', icon: 'heart-circle-outline', type: 'Temporary', category: 'Family',
     subclasses: ['309 – Temporary (offshore initial grant - 2 years)'],
     conditions: ['Spouse or de facto of Australian citizen/PR/eligible NZ citizen', 'Apply from outside Australia', 'Genuine & committed relationship', 'Transition to 100 after 2 years'],
-    fee: 'AUD $9,095 (+ $4,550 on permanent 100 grant)',
+    fee: 'AUD $11,710',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/partner-offshore',
   },
   {
@@ -395,7 +395,7 @@ export const ALL_VISAS: VisaEntry[] = [
     code: '820', name: 'Partner (Onshore - Temporary)', icon: 'heart-outline', type: 'Temporary', category: 'Family',
     subclasses: ['820 – Temporary (onshore initial grant - 2 years)'],
     conditions: ['Spouse or de facto partner of Australian citizen/PR/eligible NZ citizen', 'Apply from inside Australia', 'Genuine, committed relationship', 'Health & character requirements', 'Transition to 801 after 2 years'],
-    fee: 'AUD $9,095 (+ $4,550 on permanent 801 grant)',
+    fee: 'AUD $11,710',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/partner-onshore',
   },
   {
@@ -473,7 +473,7 @@ export const ALL_VISAS: VisaEntry[] = [
     code: '600', name: 'Visitor', icon: 'airplane-outline', type: 'Temporary', category: 'Visitor',
     subclasses: ['600 – Tourist (offshore)', '600 – Tourist (onshore)', '600 – Business Visitor', '600 – Sponsored Family'],
     conditions: ['Genuine temporary visit intention', 'Sufficient funds for stay & departure ticket', 'Meet health & character requirements'],
-    fee: 'AUD $190 (offshore tourist)',
+    fee: 'AUD $250 (offshore tourist) · AUD $630 (onshore)',
     url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/visitor-600',
   },
   {

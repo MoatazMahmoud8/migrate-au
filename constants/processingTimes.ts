@@ -52,8 +52,8 @@ export const PROCESSING_TIMES: ProcessingTime[] = [
     name: 'Skilled Independent',
     category: 'Skilled',
     streams: [
-      { name: 'Points-tested stream', p50: '9 months', p90: '17 months' },
-      { name: 'New Zealand stream',   p50: '4 months', p90: '8 months'  },
+      { name: 'Points-tested stream', p50: '90 days', p90: '9 months' },
+      { name: 'New Zealand stream',   p50: '56 months', p90: '62 months' },
     ],
     conditions: [
       'No employer sponsorship required',
@@ -71,7 +71,7 @@ export const PROCESSING_TIMES: ProcessingTime[] = [
     name: 'Skilled Nominated',
     category: 'Skilled',
     streams: [
-      { name: 'State/Territory Nominated', p50: '5 months', p90: '11 months' },
+      { name: 'State/Territory Nominated', p50: '8 months', p90: '16 months' },
     ],
     conditions: [
       'Nomination by an Australian state or territory',
@@ -198,7 +198,7 @@ export const PROCESSING_TIMES: ProcessingTime[] = [
     name: 'Temporary Graduate',
     category: 'Graduate',
     streams: [
-      { name: 'Post-Higher Education Work stream', p50: '4 months', p90: '8 months' },
+      { name: 'Post-Higher Education Work stream', p50: '16 days', p90: '33 days' },
       { name: 'Post-Vocational Education Work stream', p50: '3 months', p90: '6 months' },
       { name: 'Graduate Research stream', p50: '4 months', p90: '8 months' },
     ],

@@ -39,21 +39,21 @@ db = firestore.client()
 
 # ─── Visa Fees (from constants/visaFees.ts) ───────────────────────────────────
 VISA_FEES = [
-    {"subclass": "189", "fee": "AUD $6,140", "feeNote": "Family: +$3,070 per adult · +$1,535 per child"},
+    {"subclass": "189", "fee": "AUD $6,135", "feeNote": "Family: +$3,070 per adult · +$1,535 per child"},
     {"subclass": "190", "fee": "AUD $6,140", "feeNote": "Family: +$3,070 per adult · +$1,535 per child"},
     {"subclass": "191", "fee": "AUD $4,640", "feeNote": "Family: +$2,320 per adult · +$1,160 per child"},
     {"subclass": "491", "fee": "AUD $6,140", "feeNote": "Family: +$3,070 per adult · +$1,535 per child"},
     {"subclass": "186", "fee": "AUD $6,140", "feeNote": "Family: +$3,070 per adult · +$1,535 per child"},
     {"subclass": "482", "fee": "AUD $4,015", "feeNote": "Check the pricing estimator for dependant charges"},
     {"subclass": "494", "fee": "AUD $6,140", "feeNote": "Check the pricing estimator for dependant charges"},
-    {"subclass": "485", "fee": "AUD $1,730", "feeNote": "Family: +$575 per adult · +$290 per child"},
+    {"subclass": "485", "fee": "AUD $5,750", "feeNote": "Family: +$2,875 per adult · +$1,450 per child"},
     {"subclass": "500", "fee": "AUD $2,500", "feeNote": "Concessions apply in limited circumstances"},
-    {"subclass": "820", "fee": "AUD $9,095", "feeNote": "+ AUD $4,550 second instalment when 801 is granted"},
-    {"subclass": "309", "fee": "AUD $9,095", "feeNote": "+ AUD $4,550 second instalment when 100 is granted"},
+    {"subclass": "820", "fee": "AUD $11,710", "feeNote": ""},
+    {"subclass": "309", "fee": "AUD $11,710", "feeNote": ""},
     {"subclass": "143", "fee": "AUD $48,985", "feeNote": "Paid in two instalments (~$29,945 + ~$19,040)"},
-    {"subclass": "600", "fee": "AUD $190", "feeNote": "Tourist stream (offshore). Onshore extension: AUD $365"},
-    {"subclass": "417", "fee": "AUD $635"},
-    {"subclass": "462", "fee": "AUD $635"},
+    {"subclass": "600", "fee": "AUD $250", "feeNote": "Tourist stream (offshore). Onshore: AUD $630"},
+    {"subclass": "417", "fee": "AUD $840"},
+    {"subclass": "462", "fee": "AUD $840"},
 ]
 
 # ─── Processing Times (from constants/processingTimes.ts) ─────────────────────
@@ -63,8 +63,8 @@ PROCESSING_TIMES = [
         "name": "Skilled Independent",
         "category": "Skilled",
         "streams": [
-            {"name": "Points-tested stream", "p50": "9 months", "p90": "17 months"},
-            {"name": "New Zealand stream", "p50": "4 months", "p90": "8 months"},
+            {"name": "Points-tested stream", "p50": "90 days", "p90": "9 months"},
+            {"name": "New Zealand stream", "p50": "56 months", "p90": "62 months"},
         ],
         "conditions": [
             "No employer sponsorship required",
@@ -81,7 +81,7 @@ PROCESSING_TIMES = [
         "name": "Skilled Nominated",
         "category": "Skilled",
         "streams": [
-            {"name": "State/Territory Nominated", "p50": "5 months", "p90": "11 months"},
+            {"name": "State/Territory Nominated", "p50": "8 months", "p90": "16 months"},
         ],
         "conditions": [
             "Nomination by an Australian state or territory",
@@ -134,7 +134,7 @@ PROCESSING_TIMES = [
         "name": "Temporary Graduate",
         "category": "Graduate",
         "streams": [
-            {"name": "Post-Higher Education Work stream", "p50": "4 months", "p90": "8 months"},
+            {"name": "Post-Higher Education Work stream", "p50": "16 days", "p90": "33 days"},
             {"name": "Post-Vocational Education Work stream", "p50": "3 months", "p90": "6 months"},
         ],
         "conditions": [
