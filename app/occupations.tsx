@@ -51,6 +51,7 @@ import {
   formatAnnualShort,
   formatAnnualFull,
 } from '../utils/salaries';
+import { VISA_FEES } from '../constants/visaFees';
 import type { VisaFeeEntry } from '../constants/visaFees';
 import { PaywallModal } from '../components/PaywallModal';
 import { getWatchlistUid } from '../utils/firebaseAuth';
@@ -1258,7 +1259,13 @@ function buildVisaFeesFromMerged(items: SkilledOccupation[]): VisaFeeEntry[] {
       }
     }
   }
-  return fees;
+  // Legal F5: the bundled constants are the verified source of truth for
+  // fees. The remote occupations DB is generated separately and has carried
+  // stale fees (e.g. 485 at $1,730) that must never override a verified
+  // bundled figure on a display path. Bundled wins for every subclass it
+  // covers; merged-only subclasses remain as fallback.
+  const bundled = new Map(VISA_FEES.map((e) => [e.subclass, e]));
+  return fees.map((f) => bundled.get(f.subclass) ?? f);
 }
 
 function buildCutoffsFromMerged(items: SkilledOccupation[]): {
