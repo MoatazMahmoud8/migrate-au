@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../constants/theme';
+import { Colors, Spacing, Radius, FontSize, FontWeight, CategoryColors } from '../constants/theme';
 import { useColors } from '../constants/ThemeContext';
 import { startFreeTrialIAP, purchaseSubscription, restorePurchases, getFormattedPrice, getYearlySavings, getLifetimeSavings, manageSubscription, syncSubscriptionStatus } from '../utils/iap';
 import { openExternalUrl } from '../utils/openExternalUrl';
@@ -155,7 +155,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                   </View>
                 )}
                 <Text style={[styles.planCycle, { color: Colors.textMuted }, selectedCycle === 'monthly' && styles.planCycleActive]}>Monthly</Text>
-                <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'monthly' && styles.planPriceActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'monthly' && styles.planPriceActive]} numberOfLines={2}>
                   {monthlyPrice.amount}
                 </Text>
                 <Text style={[styles.planSub, { color: Colors.textMuted }]}>/month</Text>
@@ -184,7 +184,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                 )}
                 <Text style={[styles.planCycle, { color: Colors.textMuted }, selectedCycle === 'yearly' && styles.planCycleActive]}>Yearly</Text>
                 {/* Price anchoring: show monthly equivalent prominently */}
-                <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'yearly' && styles.planPriceActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'yearly' && styles.planPriceActive]} numberOfLines={2}>
                   $6.67
                 </Text>
                 <Text style={[styles.planSub, { color: Colors.textMuted }]}>/month</Text>
@@ -212,7 +212,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                   </View>
                 )}
                 <Text style={[styles.planCycle, { color: Colors.textMuted }, selectedCycle === 'lifetime' && styles.planCycleActive]}>Lifetime</Text>
-                <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'lifetime' && styles.planPriceActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'lifetime' && styles.planPriceActive]} numberOfLines={2}>
                   {lifetimePrice.amount}
                 </Text>
                 <Text style={[styles.planSub, { color: Colors.textMuted }]}>one time</Text>
@@ -231,7 +231,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                   activeOpacity={0.85}
                 >
                   <LinearGradient
-                    colors={[Colors.secondary, '#FFB800']}
+                    colors={[Colors.secondary, CategoryColors.amber]}
                     start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                     style={styles.primaryBtnGrad}
                   >
@@ -239,7 +239,9 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                       <ActivityIndicator color={Colors.primaryDark} />
                     ) : (
                       <>
-                        <Ionicons name="gift-outline" size={18} color={Colors.primaryDark} />
+                        <View style={styles.btnIcon}>
+                          <Ionicons name="gift-outline" size={18} color={Colors.primaryDark} />
+                        </View>
                         <Text style={[styles.primaryBtnText, { color: Colors.primaryDark }]}>
                           Start 7-day free trial — then {yearlyPrice.amount}/yr
                         </Text>
@@ -256,7 +258,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                 activeOpacity={0.85}
               >
                 <LinearGradient
-                  colors={[Colors.secondary, '#FFB800']}
+                  colors={[Colors.secondary, CategoryColors.amber]}
                   start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                   style={styles.primaryBtnGrad}
                 >
@@ -264,7 +266,9 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                     <ActivityIndicator color={Colors.primaryDark} />
                   ) : (
                     <>
-                      <Ionicons name="flash" size={18} color={Colors.primaryDark} />
+                      <View style={styles.btnIcon}>
+                        <Ionicons name="flash" size={18} color={Colors.primaryDark} />
+                      </View>
                       <Text style={[styles.primaryBtnText, { color: Colors.primaryDark }]}>
                         {selectedCycle === 'lifetime'
                           ? `Get Lifetime Access — ${lifetimePrice.amount}`
@@ -280,9 +284,12 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
 
             {/* Trust badge & fine print */}
             <View style={styles.trustSection}>
-              <Text style={[styles.trustBadge, { color: Colors.textMuted }]}>
-                🔒 Secure payment · Cancel anytime in {isIOS ? 'App Store' : 'Google Play'}
-              </Text>
+              <View style={styles.trustBadgeRow}>
+                <Ionicons name="lock-closed" size={12} color={Colors.textMuted} />
+                <Text style={[styles.trustBadge, { color: Colors.textMuted }]}>
+                  Secure payment · Cancel anytime in {isIOS ? 'App Store' : 'Google Play'}
+                </Text>
+              </View>
               <Text style={[styles.fineprint, { color: Colors.textMuted }]}>
                 {selectedCycle === 'lifetime'
                   ? `One-time payment · No recurring charges`
@@ -477,9 +484,13 @@ const styles = StyleSheet.create({
   },
   planCycleActive: { },
   planPrice: {
-    fontSize: FontSize.xl,
+    // Prices must NEVER ellipsize: no flexShrink, no single-line clamp —
+    // the text may wrap ("AUD" / "$199.99") inside the narrow plan card.
+    fontSize: FontSize.lg,
     fontWeight: FontWeight.extraBold,
-    flexShrink: 1,
+    flexShrink: 0,
+    textAlign: 'center',
+    width: '100%',
   },
   planPriceActive: { },
   planSub: {
@@ -552,10 +563,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.sm,
     paddingVertical: Spacing.md + 4,
+    // Horizontal padding keeps the icon and text off the button edges;
+    // without it the trial CTA ran edge-to-edge and clipped its icon.
+    paddingHorizontal: Spacing.lg,
   },
+  btnIcon: { flexShrink: 0 },
   primaryBtnText: {
     fontSize: FontSize.md,
     fontWeight: FontWeight.bold,
+    // Shrink-and-wrap (never single-line-clipped): long CTA strings that
+    // embed a price wrap to a second line instead of running off the edge.
+    flexShrink: 1,
+    minWidth: 0,
+    textAlign: 'center',
   },
   secondaryBtn: {
     flexDirection: 'row',
@@ -580,6 +600,11 @@ const styles = StyleSheet.create({
   trustBadge: {
     fontSize: FontSize.xs,
     textAlign: 'center',
+  },
+  trustBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   fineprint: {
     fontSize: 10,

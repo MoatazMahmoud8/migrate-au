@@ -32,11 +32,11 @@ import { useLocalSearchParams } from 'expo-router';
 // System prompt and Gemini key live on the server (functions/index.js).
 // The client only forwards the conversation history.
 
-const SUGGESTIONS = [
-  '🗺️ Map my Golden Path — I have 85 points',
-  '⚠️ My IELTS expires in 4 months, what should I do?',
-  '📍 Best state for ANZSCO 261313?',
-  '🏆 How do I reach 95+ points?',
+const SUGGESTIONS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
+  { icon: 'map-outline', text: 'Map my Golden Path — I have 85 points' },
+  { icon: 'warning-outline', text: 'My IELTS expires in 4 months, what should I do?' },
+  { icon: 'location-outline', text: 'Best state for ANZSCO 261313?' },
+  { icon: 'trophy-outline', text: 'How do I reach 95+ points?' },
 ];
 
 export default function AiScreen() {
@@ -207,14 +207,14 @@ export default function AiScreen() {
             </View>
           </LinearGradient>
 
-          <Text style={[styles.emptyTitle, {color: Colors.textPrimary}]}>Hi, I'm Aria ✨</Text>
+          <Text style={[styles.emptyTitle, {color: Colors.textPrimary}]}>Hi, I'm Aria</Text>
           <Text style={[styles.emptySub, { color: Colors.textSecondary }]}>Your AI guide to published Australian migration information</Text>
 
           <View style={styles.suggestions}>
             {SUGGESTIONS.map((s) => (
-              <TouchableOpacity key={s} style={[styles.chip, { backgroundColor: Colors.surface, borderColor: Colors.border }]} onPress={() => send(s)}>
-                <Ionicons name="chevron-forward-circle-outline" size={14} color={Colors.accent} />
-                <Text style={[styles.chipText, {color: Colors.textPrimary}]}>{s}</Text>
+              <TouchableOpacity key={s.text} style={[styles.chip, { backgroundColor: Colors.surface, borderColor: Colors.border }]} onPress={() => send(s.text)}>
+                <Ionicons name={s.icon} size={14} color={Colors.accent} />
+                <Text style={[styles.chipText, {color: Colors.textPrimary}]}>{s.text}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm + 2,
     borderWidth: 1,
   },
-  chipText: { fontSize: FontSize.sm, fontWeight: FontWeight.medium },
+  chipText: { fontSize: FontSize.sm, fontWeight: FontWeight.medium, flex: 1, minWidth: 0 },
   disclaimer: {
     flexDirection: 'row',
     alignItems: 'flex-start',

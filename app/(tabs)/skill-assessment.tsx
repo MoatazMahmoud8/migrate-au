@@ -700,7 +700,7 @@ export default function SkillAssessmentScreen() {
                         </Text>
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={[styles.authName, {color: Colors.textPrimary}]} numberOfLines={isOpen ? undefined : 1}>
+                        <Text style={[styles.authName, {color: Colors.textPrimary}]}>
                           {auth.name}
                         </Text>
                         <View style={styles.catRow}>
@@ -708,11 +708,13 @@ export default function SkillAssessmentScreen() {
                           <Text style={[styles.catLabel, { color: Colors.textSecondary }]}>{auth.category}</Text>
                         </View>
                       </View>
-                      <Ionicons
-                        name={isOpen ? 'chevron-up' : 'chevron-down'}
-                        size={16}
-                        color={Colors.textMuted}
-                      />
+                      <View style={{ flexShrink: 0 }}>
+                        <Ionicons
+                          name={isOpen ? 'chevron-up' : 'chevron-down'}
+                          size={16}
+                          color={Colors.textMuted}
+                        />
+                      </View>
                     </View>
 
                     {/* Assesses summary (always visible) */}
@@ -837,7 +839,10 @@ const styles = StyleSheet.create({
   abbrBadge: {
     paddingHorizontal: 8, paddingVertical: 4,
     borderRadius: Radius.sm, borderWidth: 1,
-    maxWidth: 110, alignItems: 'center', flexShrink: 0,
+    // No maxWidth: the badge sizes to its content so long abbreviations
+    // (e.g. "Engineers Australia") are never ellipsized; the name column
+    // beside it is flex:1 + minWidth:0 and wraps instead.
+    alignItems: 'center', flexShrink: 0,
   },
   abbrText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold, letterSpacing: 0.3 },
   authName: { fontSize: FontSize.sm, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold, flex: 1, lineHeight: 18 },

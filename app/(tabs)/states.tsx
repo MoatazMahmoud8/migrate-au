@@ -323,15 +323,23 @@ export default function StatesScreen() {
                       <Text style={[styles.codeText, { color: state.color }]}>{state.code}</Text>
                     </View>
 
-                    <View style={{ flex: 1 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[styles.stateName, {color: Colors.textPrimary}]}>{state.name}</Text>
-                      <Text style={[styles.stateDesc, { color: Colors.textSecondary }]} numberOfLines={isOpen ? undefined : 1}>
+                      <Text style={[styles.stateDesc, { color: Colors.textSecondary }]}>
                         {state.desc}
                       </Text>
                     </View>
 
-                    {/* Follow toggle — subscribes to state_{code} FCM topic and
-                        auto-completes the "State program" step in the Journey. */}
+                    <View style={[styles.chevron, isOpen && styles.chevronOpen]}>
+                      <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
+                    </View>
+                  </View>
+
+                  {/* Follow toggle — subscribes to state_{code} FCM topic and
+                      auto-completes the "State program" step in the Journey.
+                      Lives on its own row so it never squeezes the state name /
+                      subtitle column (which previously ellipsized at 360dp). */}
+                  <View style={styles.cardActions}>
                     <TouchableOpacity
                       onPress={(e) => { e.stopPropagation?.(); togglePin(state.code); }}
                       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -351,10 +359,6 @@ export default function StatesScreen() {
                         {isPinned ? 'Following' : 'Follow'}
                       </Text>
                     </TouchableOpacity>
-
-                    <View style={[styles.chevron, isOpen && styles.chevronOpen]}>
-                      <Ionicons name="chevron-down" size={16} color={Colors.textMuted} />
-                    </View>
                   </View>
 
                   {isOpen && (
@@ -516,6 +520,7 @@ const styles = StyleSheet.create({
   cardAccent: { width: 4 },
   cardMain: { flex: 1, padding: Spacing.lg },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  cardActions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: Spacing.sm },
 
   codeBadge: {
     width: 52,
@@ -532,7 +537,7 @@ const styles = StyleSheet.create({
   chevron: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   chevronOpen: { transform: [{ rotate: '180deg' }] },
   followPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0,
     paddingHorizontal: 10, paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)',

@@ -7,7 +7,7 @@ import { getAssessingAuthority } from '../constants/assessingAuthorities';
 import { tap as hapticTap } from '../utils/haptics';
 import { openExternalUrl } from '../utils/openExternalUrl';
 import { useColors } from '../constants/ThemeContext';
-import { Spacing, Radius, FontSize, FontWeight } from '../constants/theme';
+import { Spacing, Radius, FontSize, FontWeight, CategoryColors } from '../constants/theme';
 
 export default function VisaJourneyScreen() {
   const Colors = useColors();
@@ -239,7 +239,10 @@ export default function VisaJourneyScreen() {
                           <Text style={[styles.tipsTitle, { color: Colors.warning }]}>Tips</Text>
                         </View>
                         {step.tips.map((tip, i) => (
-                          <Text key={i} style={[styles.tipItem, { color: Colors.textSecondary }]}>💡 {tip}</Text>
+                          <View key={i} style={styles.tipRow}>
+                            <Ionicons name="bulb-outline" size={13} color={Colors.warning} style={{ marginTop: 2 }} />
+                            <Text style={[styles.tipItem, { color: Colors.textSecondary }]}>{tip}</Text>
+                          </View>
                         ))}
                       </View>
                     )}
@@ -259,7 +262,7 @@ export default function VisaJourneyScreen() {
                           borderRadius: 12,
                           overflow: 'hidden',
                           borderWidth: 1.5,
-                          borderColor: '#FFD70060',
+                          borderColor: `${CategoryColors.goldBright}60`,
                           backgroundColor: '#FFFDF5',
                         }}
                       >
@@ -284,7 +287,7 @@ export default function VisaJourneyScreen() {
                               <Text style={{ fontSize: 14, fontWeight: FontWeight.bold, color: '#1A1A2E' }}>
                                 Ace Aus Citizenship
                               </Text>
-                              <View style={{ backgroundColor: '#FFD700', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                              <View style={{ backgroundColor: CategoryColors.goldBright, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
                                 <Text style={{ fontSize: 9, fontWeight: FontWeight.bold, color: '#1A1A2E' }}>OUR APP</Text>
                               </View>
                             </View>
@@ -374,5 +377,6 @@ const styles = StyleSheet.create({
   tipsSection: { marginTop: Spacing.md, padding: Spacing.sm, borderRadius: Radius.sm, borderWidth: 1 },
   tipsTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing.xs },
   tipsTitle: { fontWeight: FontWeight.semiBold, fontSize: FontSize.sm },
-  tipItem: { marginBottom: 4, fontSize: FontSize.sm },
+  tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 4 },
+  tipItem: { flex: 1, minWidth: 0, fontSize: FontSize.sm, lineHeight: 19 },
 });

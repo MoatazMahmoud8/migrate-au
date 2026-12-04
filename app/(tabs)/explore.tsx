@@ -106,9 +106,7 @@ export default function ExploreScreen() {
             </View>
             <Text
               style={[styles.cardLabel, { color: Colors.textPrimary }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
+              numberOfLines={2}
             >
               {tool.label}
             </Text>

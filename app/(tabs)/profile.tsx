@@ -647,9 +647,9 @@ export default function ProfileScreen() {
                 <Text style={[jStyles.exportBtnText, {color: Colors.textPrimary}]}>Export</Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={jStyles.addBtn} onPress={() => setShowAddJourney(true)} activeOpacity={0.8}>
+            <TouchableOpacity style={[jStyles.addBtn, { backgroundColor: Colors.secondary }]} onPress={() => setShowAddJourney(true)} activeOpacity={0.8}>
               <Ionicons name="add" size={15} color={Colors.primaryDark} />
-              <Text style={[jStyles.addBtnText, {color: Colors.textPrimary}]}>Add</Text>
+              <Text style={[jStyles.addBtnText, { color: Colors.primaryDark }]}>Add</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -910,6 +910,7 @@ export default function ProfileScreen() {
               value="Open Settings to re-enable"
               onPress={handleEnableNotifications}
               showArrow
+              stacked
             />
           ) : permState === 'undetermined' ? (
             <SettingRow
@@ -1544,9 +1545,9 @@ export default function ProfileScreen() {
 }
 
 function SettingRow({
-  icon, label, value, badge, locked, onPress, showArrow, last, loading,
+  icon, label, value, badge, locked, onPress, showArrow, last, loading, stacked,
 }: {
-  icon: string; label: string; value?: string; badge?: string; locked?: boolean; onPress?: () => void; showArrow?: boolean; last?: boolean; loading?: boolean;
+  icon: string; label: string; value?: string; badge?: string; locked?: boolean; onPress?: () => void; showArrow?: boolean; last?: boolean; loading?: boolean; stacked?: boolean;
 }) {
   const Colors = useColors();
   return (
@@ -1559,17 +1560,30 @@ function SettingRow({
       <View style={[rowStyles.iconWrap, { backgroundColor: Colors.background }]}>
         <Ionicons name={icon as any} size={18} color={locked ? Colors.textMuted : Colors.textSecondary} />
       </View>
-      <Text
-        style={[rowStyles.label, { color: Colors.textPrimary }, locked && { color: Colors.textMuted }]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
+      {stacked ? (
+        // Stacked layout: label on top, value as a subtitle beneath it.
+        // Used when BOTH strings are long (e.g. the notification-permission
+        // status row) — a side-by-side row cannot fit both at 360dp without
+        // ellipsizing one of them.
+        <View style={rowStyles.stackedText}>
+          <Text style={[rowStyles.labelPlain, { color: Colors.textPrimary }, locked && { color: Colors.textMuted }]}>
+            {label}
+          </Text>
+          {value && <Text style={[rowStyles.stackedValue, { color: Colors.textMuted }]}>{value}</Text>}
+        </View>
+      ) : (
+        <Text
+          style={[rowStyles.label, { color: Colors.textPrimary }, locked && { color: Colors.textMuted }]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      )}
       <View style={rowStyles.right}>
         {loading
           ? <ActivityIndicator size="small" color={Colors.textMuted} />
           : <>
-              {value && <Text style={[rowStyles.value, { color: Colors.textMuted }]} numberOfLines={1}>{value}</Text>}
+              {!stacked && value && <Text style={[rowStyles.value, { color: Colors.textMuted }]} numberOfLines={1}>{value}</Text>}
               {badge && <View style={rowStyles.badge}><Text style={[rowStyles.badgeText, {color: Colors.textPrimary}]}>{badge}</Text></View>}
               {locked && <Ionicons name="lock-closed" size={14} color={Colors.textMuted} />}
               {showArrow && <Ionicons name="chevron-forward" size={16} color={Colors.textMuted} />}
@@ -1627,7 +1641,13 @@ const rowStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { flex: 1, minWidth: 0, fontFamily: FontFamily.regular, fontSize: FontSize.md },
+  // flexBasis must stay 'auto' (content-sized): with flex:1's basis of 0,
+  // Yoga assigns the whole row deficit to the label and ellipsizes it
+  // instead of shrinking the right-hand value.
+  label: { flexGrow: 1, flexShrink: 1, minWidth: 0, fontFamily: FontFamily.regular, fontSize: FontSize.md },
+  labelPlain: { fontFamily: FontFamily.regular, fontSize: FontSize.md },
+  stackedText: { flex: 1, minWidth: 0 },
+  stackedValue: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, marginTop: 2 },
   labelMuted: { },
   right: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexShrink: 1, minWidth: 0, justifyContent: 'flex-end' },
   value: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, flexShrink: 1, minWidth: 0, textAlign: 'right' },

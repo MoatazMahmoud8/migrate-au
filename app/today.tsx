@@ -200,6 +200,7 @@ function ProgressRing({ value, size = 84, stroke = 8, colorFilled, colorTrack, l
   // We use two overlaid views instead of SVG to avoid an extra dep. A radial
   // segment is approximated visually via a rotated arc-ish effect using a
   // circular border trick.
+  const Colors = useColors();
   const clamped = Math.max(0, Math.min(100, value));
   return (
     <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
@@ -229,8 +230,8 @@ function ProgressRing({ value, size = 84, stroke = 8, colorFilled, colorTrack, l
         }}
       />
       <View style={{ alignItems: 'center' }}>
-        <Text style={{ fontSize: FontSize.lg, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold }}>{label}</Text>
-        {sub ? <Text style={{ fontFamily: FontFamily.regular, fontSize: FontSize.xs, opacity: 0.7 }}>{sub}</Text> : null}
+        <Text style={{ fontSize: FontSize.lg, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold, color: Colors.textPrimary }}>{label}</Text>
+        {sub ? <Text style={{ fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textSecondary }}>{sub}</Text> : null}
       </View>
     </View>
   );
