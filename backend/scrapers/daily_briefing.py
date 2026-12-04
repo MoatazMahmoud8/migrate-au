@@ -84,6 +84,39 @@ def _dedupe(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
 _SNAPSHOT_SUBCLASSES = ["189", "190", "491", "482", "500", "485", "186"]
 
+# Section 4 of the briefing is information only ("Published Deadlines &
+# Facts to Check"). These advice-shaped markers must never appear in that
+# section; a Gemini response containing any of them is rejected and the
+# deterministic fallback is used instead.
+_ADVICE_MARKERS = (
+    "smart applicant action steps",
+    "action step",
+    "tactical",
+    "lodgement strategy",
+    "you should",
+    "we recommend",
+    "recommendation",
+    "strategy",
+)
+
+
+def _section_4_has_advice(body: str) -> bool:
+    """True if the section-4 block contains advice-shaped content."""
+    match = re.search(
+        r"(?ms)^###\s*4\.\s*Published Deadlines & Facts to Check\s*$(.*?)(?=^###\s|\Z)",
+        body,
+    )
+    if not match:
+        # No numbered section 4 — also scan from any section-4 heading.
+        match = re.search(
+            r"(?ms)^###.*Published Deadlines & Facts to Check\s*$(.*?)(?=^###\s|\Z)",
+            body,
+        )
+    if not match:
+        return False
+    section = match.group(1).lower()
+    return any(marker in section for marker in _ADVICE_MARKERS)
+
 # Phrases the model (or a deterministic template) might use to pad out a
 # section that has nothing real to report. Matched case-insensitively
 # against a section's content lines; if every content line in a section
@@ -193,7 +226,7 @@ def _visa_snapshot_tip(db, now: datetime) -> dict[str, str] | None:
         f"- Processing time: {processing_line or 'not available'}.\n\n"
         "### Eligibility Conditions\n"
         f"{conditions_md}\n\n"
-        "### Smart Applicant Action Steps\n"
+        "### Published Deadlines & Facts to Check\n"
         "1. Confirm your own visa subclass matches current eligibility conditions above.\n"
         "2. Check your occupation and points profile against the latest official criteria.\n"
     )
@@ -245,8 +278,8 @@ def _briefing_fallback(items: list[dict[str, Any]], db=None, now: datetime | Non
     if len(push_body) > 300:
         push_body = push_body[:297].rstrip() + "…"
 
-    # Only section 1 (the actual story) and section 4 (always-applicable
-    # generic advice) have real content here -- sections 2 and 3 are
+    # Only section 1 (the actual story) and section 4 (published
+    # deadlines / facts) have real content here -- sections 2 and 3 are
     # omitted entirely rather than padded with "No new X were detected"
     # placeholders (see _strip_filler_sections for why that matters for
     # the Gemini path too).
@@ -254,7 +287,7 @@ def _briefing_fallback(items: list[dict[str, Any]], db=None, now: datetime | Non
         "### 1. Federal Policy & SkillSelect Rounds",
         f"- {primary_title}.",
         "",
-        "### 4. Smart Applicant Action Steps",
+        "### 4. Published Deadlines & Facts to Check",
         "1. Confirm your visa subclass and required documents before lodging or updating an Expression of Interest.",
         "2. Review your points, occupation eligibility, and English test readiness against the latest official rules.",
     ]
@@ -291,7 +324,7 @@ Your mission is to produce a daily, non-repetitive migration intelligence briefi
 
 CRITICAL CONTENT RULES:
 1. STRICTLY EXCLUDE: celebrity gossip, personal social stories, political commentary, and unverified rumors. Generic 'how-to' filler unless directly tied to a newly updated policy or legislative instrument. Stale news or previously reported facts if no new announcement occurred in the past 24-48 hours.
-2. STRICTLY INCLUDE: visa fee changes and VAC indexing; skilled occupation list additions/removals or CSOL changes; state and territory nomination openings, quota allocations, and status changes; federal and state invitation rounds, cutoffs and invited occupations; direct, actionable tips or compliance warnings.
+2. STRICTLY INCLUDE: visa fee changes and VAC indexing; skilled occupation list additions/removals or CSOL changes; state and territory nomination openings, quota allocations, and status changes; federal and state invitation rounds, cutoffs and invited occupations; published deadlines, scheduled round dates, and published criteria facts.
 3. GROUNDING & LINKS: every single update must be grounded in official government announcements. Include direct clickable markdown links [Source Name](URL) to the official government or agency source.
 4. DEDUPLICATION: merge multiple articles on the same topic into a single concise update.
 5. NO FILLER SECTIONS: never write a placeholder line like "No new federal
@@ -300,6 +333,7 @@ CRITICAL CONTENT RULES:
    no real update to report, OMIT that entire section -- header and all --
    rather than including it with a negative/empty statement. Only sections
    with genuine content should appear in the output.
+6. INFORMATION ONLY — NO ADVICE: this briefing must never contain strategy, tactical advice, recommendations about what any reader should do, or lodgement advice. State only factual, published information (e.g. known published deadlines, scheduled round dates, published criteria facts). Do not tell readers to lodge, delay, check, prepare, or take any other action.
 
 OUTPUT FORMAT:
 Generate ONLY the following structure (omitting any of sections 1-3 that
@@ -318,16 +352,18 @@ Body:
 ### 3. Fee, Occupation & Employer Sponsorship Changes
 - [Updates to VAC, assessing bodies (e.g., VETASSESS, TRA), CSOL, or 482/186 rules]
 
-### 4. Smart Applicant Action Steps
-1. [Tactical, practical compliance check or lodgement strategy based on current policies]
-2. [Point/document readiness tip]
+### 4. Published Deadlines & Facts to Check
+1. [A factual, published information reminder only — e.g. a known published deadline or a scheduled round date, with its date]
+2. [A factual, published criteria fact only — e.g. a published points threshold, fee, or eligibility criterion]
+
+Section 4 is information only: no strategy, no tactical advice, no recommendations about what any reader should do, and no lodgement advice.
 
 Use these recent updates as the source material.
 
 RECENT UPDATES:
 {chr(10).join(context_lines)}
 
-If sections 1-3 have no real update to report, omit them per rule 5 -- do not pad them with a 'no material change' placeholder. Section 4 (Smart Applicant Action Steps) must always be present.
+If sections 1-3 have no real update to report, omit them per rule 5 -- do not pad them with a 'no material change' placeholder. Section 4 (Published Deadlines & Facts to Check) must always be present, and must contain only factual, published information — no strategy, no tactical advice, no recommendations, and no lodgement advice.
 """
 
     try:
@@ -385,14 +421,22 @@ If sections 1-3 have no real update to report, omit them per rule 5 -- do not pa
         # section deterministically regardless of model compliance.
         body = _strip_filler_sections(body)
 
-        # Section 4 (Action Steps) must always be present -- a response
-        # missing it is incomplete/truncated (this is what let a cut-off
-        # "- No new federal" body through before). Sections 1-3 are each
-        # optional now (rule 5 tells Gemini to omit any with nothing real
-        # to report), so they're no longer required here. Match on the
-        # section's title text rather than its number, since Gemini may
-        # renumber remaining sections when earlier ones are omitted.
-        if "smart applicant action steps" not in body.lower():
+        # Section 4 (Published Deadlines & Facts to Check) must always be
+        # present -- a response missing it is incomplete/truncated (this is
+        # what let a cut-off "- No new federal" body through before).
+        # Sections 1-3 are each optional now (rule 5 tells Gemini to omit
+        # any with nothing real to report), so they're no longer required
+        # here. Match on the section's title text rather than its number,
+        # since Gemini may renumber remaining sections when earlier ones
+        # are omitted. The old advice-shaped section name must not appear,
+        # and section 4 must not contain advice-shaped markers — either
+        # means the model ignored the information-only instruction, so
+        # reject the response and fall back to the deterministic briefing.
+        if "published deadlines & facts to check" not in body.lower():
+            return None
+        if "smart applicant action steps" in body.lower():
+            return None
+        if _section_4_has_advice(body):
             return None
 
         lines = [line.strip() for line in body.splitlines() if line.strip()]

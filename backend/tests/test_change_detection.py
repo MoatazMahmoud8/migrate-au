@@ -28,8 +28,8 @@ from scrapers.change_detection import (  # noqa: E402
     summarize_changes,
 )
 
-BASELINE_FEES = {"189": "AUD $4,910", "190": "AUD $6,140", "485": "AUD $1,730"}
-SCRAPED_FEES = {"189": "$6,135.00", "190": "$6140", "485": "AUD $1,730"}
+BASELINE_FEES = {"189": "AUD $4,910", "190": "AUD $6,140", "485": "AUD $5,750"}
+SCRAPED_FEES = {"189": "$6,135.00", "190": "$6140", "485": "AUD $5,750"}
 
 BASELINE_POINTS = {"189": 65, "190": 65, "491": 65}
 SCRAPED_POINTS = {"189": 70, "190": 65, "491": "65"}
@@ -59,11 +59,30 @@ def run_all():
         print("---")
     assert notifications[0]["body"] == (
         "Subclass 189: visa application fee changed AUD $4,910 → AUD $6,135 (up AUD $1,225)."
+        "\nSource: https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189"
     )
-    assert notifications[1]["body"] == "Subclass 189: minimum points changed 65 → 70."
+    assert notifications[1]["body"] == (
+        "Subclass 189: minimum points changed 65 → 70."
+        "\nSource: https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect"
+    )
     assert notifications[2]["body"] == (
         "Subclass 189 (Points-tested stream): 50% processing time changed 61 days → 90 days."
+        "\nSource: https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-processing-times/global-visa-processing-times"
     )
+    # The source link is also carried as its own payload field, per dataset.
+    assert notifications[0]["source_url"] == (
+        "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189"
+    )
+    assert notifications[1]["source_url"] == (
+        "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect"
+    )
+    assert notifications[2]["source_url"] == (
+        "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-processing-times/global-visa-processing-times"
+    )
+    for change, notification in zip(
+        fee_changes + point_changes + pt_changes, notifications
+    ):
+        assert change.source_url == notification["source_url"]
     print("ALL CHECKS PASSED")
     return notifications
 

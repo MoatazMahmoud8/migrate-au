@@ -16,8 +16,8 @@ def test_strip_filler_sections_removes_placeholder_only_sections():
         "- No active state nomination changes were detected at the time of this briefing.\n\n"
         "### 3. Fees\n"
         "- No fee, occupation, or employer sponsorship changes were detected.\n\n"
-        "### 4. Smart Applicant Action Steps\n"
-        "1. Do a thing.\n"
+        "### 4. Published Deadlines & Facts to Check\n"
+        "1. A published deadline falls on 1 July.\n"
     )
     stripped = _strip_filler_sections(body)
     assert "### 2." not in stripped

@@ -136,6 +136,71 @@ def format_duration(norm: Optional[tuple[float, str]]) -> str:
 
 
 # --------------------------------------------------------------------------
+# Official source URLs
+# --------------------------------------------------------------------------
+# Every change alert promises a Home Affairs source link, so each dataset
+# resolves to the exact official page the backend scrapers themselves read:
+#
+# * visa_fees — scrapers/home_affairs.py `scrape_fees()` reads the
+#   per-subclass visa listing page ``f"{FEE_BASE}/{slug}"``, where
+#   FEE_BASE = "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing"
+#   and the subclass → slug mapping is its FEE_VISAS table (copied verbatim
+#   below). Unknown subclasses fall back to FEE_BASE itself.
+# * points — scrapers/home_affairs.py SOURCES entry "points_test" scrapes
+#   "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect"
+#   (the SkillSelect page).
+# * processing_times — scrapers/processing_times.py PROCESSING_TIMES_URL =
+#   "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-processing-times/global-visa-processing-times".
+
+_FEE_BASE = "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing"
+
+# Copied verbatim from scrapers/home_affairs.py FEE_VISAS.
+_FEE_SLUGS: dict[str, str] = {
+    "189": "skilled-independent-189",
+    "190": "skilled-nominated-190",
+    "491": "skilled-work-regional-provisional-491",
+    "191": "skilled-regional-191",
+    "485": "temporary-graduate-485",
+    "482": "temporary-skill-shortage-482",
+    "186": "employer-nomination-scheme-186",
+    "494": "skilled-employer-sponsored-regional-494",
+    "417": "work-holiday-417",
+    "462": "work-holiday-462",
+    "500": "student-500",
+    "590": "student-590",
+    "600": "visitor-600",
+    "820": "partner-onshore",
+    "300": "prospective-marriage-300",
+    "103": "parent-103",
+    "804": "aged-parent-804",
+    "143": "contributory-parent-143",
+    "864": "contributory-aged-parent-864",
+    "887": "skilled-regional-887",
+    "858": "distinguished-talent-858",
+    "132": "business-talent-permanent-132",
+    "188": "business-innovation-and-investment-188",
+}
+
+_POINTS_SOURCE_URL = "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect"
+_PROCESSING_TIMES_SOURCE_URL = (
+    "https://immi.homeaffairs.gov.au/visas/getting-a-visa/"
+    "visa-processing-times/global-visa-processing-times"
+)
+
+
+def default_source_url(dataset: str, subclass: str) -> str:
+    """Official Home Affairs source URL for a dataset (see notes above)."""
+    if dataset == "visa_fees":
+        slug = _FEE_SLUGS.get(str(subclass))
+        return f"{_FEE_BASE}/{slug}" if slug else _FEE_BASE
+    if dataset == "points":
+        return _POINTS_SOURCE_URL
+    if dataset == "processing_times":
+        return _PROCESSING_TIMES_SOURCE_URL
+    return _FEE_BASE
+
+
+# --------------------------------------------------------------------------
 # Changes
 # --------------------------------------------------------------------------
 
@@ -147,6 +212,11 @@ class Change:
     old: Any
     new: Any
     stream: Optional[str] = None
+    source_url: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if not self.source_url:
+            self.source_url = default_source_url(self.dataset, self.subclass)
 
     def summary(self) -> str:
         """One plain-language sentence — the exact text a user should read."""
@@ -175,7 +245,11 @@ class Change:
 
     def notification(self) -> dict:
         """FCM-ready title/body pair (NOT sent by this module)."""
-        body = self.summary()
+        source_url = self.source_url or default_source_url(self.dataset, self.subclass)
+        # Append the source line to the body itself so the Home Affairs link
+        # renders anywhere the body is shown, including the in-app Updates
+        # feed — not only in clients that read a separate source_url field.
+        body = f"{self.summary()}\nSource: {source_url}"
         titles = {
             "visa_fees": f"💰 Subclass {self.subclass} fee changed",
             "points": f"🎯 Subclass {self.subclass} points threshold changed",
@@ -190,6 +264,7 @@ class Change:
             "dataset": self.dataset,
             "old_value": self.old,
             "new_value": self.new,
+            "source_url": source_url,
         }
 
 
