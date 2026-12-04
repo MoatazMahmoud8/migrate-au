@@ -19,7 +19,7 @@
       "userInterfaceStyle": "automatic",
       "supportsTablet": true,
       "bundleIdentifier": "com.jsmglobal.migrationau",
-      "buildNumber": "54",
+      "buildNumber": "55",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "NSAppTransportSecurity": {
@@ -37,7 +37,7 @@
         "backgroundColor": "#002D62"
       },
       "package": "com.jsmglobal.migration_au",
-      "versionCode": 221,
+      "versionCode": 222,
       "googleServicesFile": "./google-services.json",
       "jsEngine": "hermes",
       "permissions": [
