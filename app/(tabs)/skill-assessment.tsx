@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../constants/theme';
+import { Colors, Spacing, Radius, FontSize, FontWeight, CategoryColors, Gradients, OnDark, MinTouch, FontFamily } from '../../constants/theme';
 import { useColors } from '../../constants/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
@@ -64,7 +64,7 @@ const AUTHORITIES: Authority[] = [
   // ── General ──────────────────────────────────────────────────────────────
   {
     id: 'vetassess', abbr: 'VETASSESS', name: 'VETASSESS',
-    category: 'General', color: '#A78BFA',
+    category: 'General', color: CategoryColors.purple,
     assesses: 'General professionals across management, health support, science, education, legal, communications, social sciences, sport, and many other fields not covered by specialist bodies',
     website: 'https://www.vetassess.com.au',
     typicalTime: '8–12 weeks', feeRange: '$600–$900',
@@ -79,7 +79,7 @@ const AUTHORITIES: Authority[] = [
   // ── Health & Medical ─────────────────────────────────────────────────────
   {
     id: 'ahpra', abbr: 'AHPRA', name: 'Australian Health Practitioner Regulation Agency',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Medical doctors, dentists, physiotherapists, psychologists, pharmacists, nurses, optometrists, osteopaths, chiropractors, podiatrists, Chinese medicine practitioners, medical radiation practitioners, occupational therapists, paramedicine practitioners',
     website: 'https://www.ahpra.gov.au',
     typicalTime: '3–6 months', feeRange: '$400–$800',
@@ -91,7 +91,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'anmac', abbr: 'ANMAC', name: 'Australian Nursing & Midwifery Accreditation Council',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Registered nurses, enrolled nurses, and midwives (immigration skills assessment)',
     website: 'https://www.anmac.org.au',
     typicalTime: '3–6 months', feeRange: '$500–$900',
@@ -103,7 +103,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'apc', abbr: 'APC', name: 'Australian Physiotherapy Council',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Physiotherapists',
     website: 'https://www.physiocouncil.com.au',
     typicalTime: '8–16 weeks', feeRange: '$1,200–$2,000',
@@ -115,7 +115,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'ocanz', abbr: 'OCANZ', name: 'Optometry Council of Australia and New Zealand',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Optometrists',
     website: 'https://www.ocanz.org',
     typicalTime: '3–6 months', feeRange: '$300–$700',
@@ -126,7 +126,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'acpsem', abbr: 'ACPSEM', name: 'Australasian College of Physical Scientists & Engineers in Medicine',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Medical physicists and radiation therapists',
     website: 'https://www.acpsem.org.au',
     typicalTime: '3–4 months', feeRange: '$500–$800',
@@ -134,7 +134,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'avbc', abbr: 'AVBC', name: 'Australasian Veterinary Boards Council',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Veterinarians',
     website: 'https://www.avbc.asn.au',
     typicalTime: '3–6 months', feeRange: '$300–$600',
@@ -145,7 +145,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'da', abbr: 'DA', name: 'Dietitians Australia',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Dietitians and nutritionists',
     website: 'https://www.dietitiansaustralia.org.au',
     typicalTime: '6–10 weeks', feeRange: '$300–$600',
@@ -156,7 +156,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'spa-health', abbr: 'SPA', name: 'Speech Pathology Australia',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Speech pathologists',
     website: 'https://www.speechpathologyaustralia.org.au',
     typicalTime: '6–10 weeks', feeRange: '$300–$500',
@@ -167,7 +167,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'audiology', abbr: 'Audiology AU', name: 'Audiology Australia',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Audiologists and audiometrists',
     website: 'https://www.audiology.asn.au',
     typicalTime: '6–10 weeks', feeRange: '$300–$600',
@@ -177,7 +177,7 @@ const AUTHORITIES: Authority[] = [
   // ── Engineering & IT ─────────────────────────────────────────────────────
   {
     id: 'ea', abbr: 'Engineers Australia', name: 'Engineers Australia',
-    category: 'Engineering & IT', color: '#00C2FF',
+    category: 'Engineering & IT', color: CategoryColors.cyan,
     assesses: 'Civil, mechanical, electrical, software, chemical, mining, structural, environmental, and all other engineering disciplines',
     website: 'https://www.engineersaustralia.org.au/msa',
     typicalTime: '10–16 weeks', feeRange: '$700–$1,100',
@@ -190,7 +190,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'acs', abbr: 'ACS', name: 'Australian Computer Society',
-    category: 'Engineering & IT', color: '#00C2FF',
+    category: 'Engineering & IT', color: CategoryColors.cyan,
     assesses: 'Software engineers, network engineers, IT project managers, business analysts, developers, data scientists, cybersecurity specialists, database administrators',
     website: 'https://www.acs.org.au/msa',
     typicalTime: '4–8 weeks', feeRange: '$500–$700',
@@ -205,7 +205,7 @@ const AUTHORITIES: Authority[] = [
   // ── Trades ───────────────────────────────────────────────────────────────
   {
     id: 'tra', abbr: 'TRA', name: 'Trades Recognition Australia',
-    category: 'Trades', color: '#FFB800',
+    category: 'Trades', color: CategoryColors.amber,
     assesses: 'Electricians, plumbers, refrigeration mechanics, motor mechanics, automotive electricians, carpenters, joiners, metal fabricators, bricklayers, tilers, and other trade occupations',
     website: 'https://www.tra.gov.au',
     typicalTime: '3–6 months', feeRange: '$400–$700',
@@ -220,7 +220,7 @@ const AUTHORITIES: Authority[] = [
   // ── Education & Social ───────────────────────────────────────────────────
   {
     id: 'aitsl', abbr: 'AITSL', name: 'Australian Institute for Teaching and School Leadership',
-    category: 'Education & Social', color: '#00D68F',
+    category: 'Education & Social', color: CategoryColors.green,
     assesses: 'Primary teachers, secondary teachers, early childhood teachers',
     website: 'https://www.aitsl.edu.au',
     typicalTime: '3–4 months', feeRange: '$200–$500',
@@ -232,7 +232,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'aasw', abbr: 'AASW', name: 'Australian Association of Social Workers',
-    category: 'Education & Social', color: '#00D68F',
+    category: 'Education & Social', color: CategoryColors.green,
     assesses: 'Social workers',
     website: 'https://www.aasw.asn.au',
     typicalTime: '8–12 weeks', feeRange: '$400–$700',
@@ -243,7 +243,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'acecqa', abbr: 'ACECQA', name: 'Australian Children\'s Education & Care Quality Authority',
-    category: 'Education & Social', color: '#00D68F',
+    category: 'Education & Social', color: CategoryColors.green,
     assesses: 'Early childhood educators and childcare workers',
     website: 'https://www.acecqa.gov.au',
     typicalTime: '6–10 weeks', feeRange: '$100–$300',
@@ -256,7 +256,7 @@ const AUTHORITIES: Authority[] = [
   // ── Business & Finance ───────────────────────────────────────────────────
   {
     id: 'cpaa', abbr: 'CPA Australia', name: 'CPA Australia',
-    category: 'Business & Finance', color: '#FFCD00',
+    category: 'Business & Finance', color: CategoryColors.goldBright,
     assesses: 'Accountants, finance managers, management consultants',
     website: 'https://www.cpaaustralia.com.au',
     typicalTime: '4–8 weeks', feeRange: '$400–$600',
@@ -267,7 +267,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'caanz', abbr: 'CA ANZ', name: 'Chartered Accountants Australia & New Zealand',
-    category: 'Business & Finance', color: '#FFCD00',
+    category: 'Business & Finance', color: CategoryColors.goldBright,
     assesses: 'Accountants, auditors, finance professionals',
     website: 'https://www.charteredaccountantsanz.com',
     typicalTime: '4–8 weeks', feeRange: '$400–$600',
@@ -278,7 +278,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'ipa', abbr: 'IPA', name: 'Institute of Public Accountants',
-    category: 'Business & Finance', color: '#FFCD00',
+    category: 'Business & Finance', color: CategoryColors.goldBright,
     assesses: 'Accountants',
     website: 'https://www.publicaccountants.org.au',
     typicalTime: '4–8 weeks', feeRange: '$300–$500',
@@ -286,7 +286,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'aipm', abbr: 'AIPM', name: 'Australian Institute of Project Management',
-    category: 'Business & Finance', color: '#FFCD00',
+    category: 'Business & Finance', color: CategoryColors.goldBright,
     assesses: 'Project managers, program managers, portfolio managers',
     website: 'https://www.aipm.com.au',
     typicalTime: '4–8 weeks', feeRange: '$400–$700',
@@ -297,7 +297,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'finsia', abbr: 'FINSIA', name: 'Financial Services Institute of Australasia',
-    category: 'Business & Finance', color: '#FFCD00',
+    category: 'Business & Finance', color: CategoryColors.goldBright,
     assesses: 'Financial services professionals, investment bankers, wealth managers',
     website: 'https://www.finsia.com',
     typicalTime: '4–8 weeks', feeRange: '$400–$700',
@@ -307,7 +307,7 @@ const AUTHORITIES: Authority[] = [
   // ── Built Environment ────────────────────────────────────────────────────
   {
     id: 'aaca', abbr: 'AACA', name: 'Architects Accreditation Council of Australia',
-    category: 'Built Environment', color: '#FF7043',
+    category: 'Built Environment', color: CategoryColors.orange,
     assesses: 'Architects',
     website: 'https://www.aaca.org.au',
     typicalTime: '8–16 weeks', feeRange: '$500–$900',
@@ -319,7 +319,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'aiqs', abbr: 'AIQS', name: 'Australian Institute of Quantity Surveyors',
-    category: 'Built Environment', color: '#FF7043',
+    category: 'Built Environment', color: CategoryColors.orange,
     assesses: 'Quantity surveyors, construction cost managers, construction economists',
     website: 'https://www.aiqs.com.au',
     typicalTime: '6–10 weeks', feeRange: '$400–$700',
@@ -327,7 +327,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'sssi', abbr: 'SSSI', name: 'Surveying & Spatial Sciences Institute',
-    category: 'Built Environment', color: '#FF7043',
+    category: 'Built Environment', color: CategoryColors.orange,
     assesses: 'Land surveyors, geospatial scientists, remote sensing specialists, hydrographers, cartographers',
     website: 'https://www.sssi.org.au',
     typicalTime: '6–10 weeks', feeRange: '$300–$600',
@@ -335,7 +335,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'rics', abbr: 'RICS', name: 'Royal Institution of Chartered Surveyors',
-    category: 'Built Environment', color: '#FF7043',
+    category: 'Built Environment', color: CategoryColors.orange,
     assesses: 'Quantity surveyors, property valuers, project managers, facilities managers, infrastructure specialists',
     website: 'https://www.rics.org/en-au',
     typicalTime: '3–6 months', feeRange: '$500–$1,000',
@@ -346,7 +346,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'pia', abbr: 'PIA', name: 'Planning Institute of Australia',
-    category: 'Built Environment', color: '#FF7043',
+    category: 'Built Environment', color: CategoryColors.orange,
     assesses: 'Urban and regional planners, town planners',
     website: 'https://www.planning.org.au',
     typicalTime: '6–10 weeks', feeRange: '$300–$600',
@@ -356,7 +356,7 @@ const AUTHORITIES: Authority[] = [
   // ── Arts & Language ──────────────────────────────────────────────────────
   {
     id: 'naati', abbr: 'NAATI', name: 'National Accreditation Authority for Translators and Interpreters',
-    category: 'Arts & Language', color: '#4F8EF7',
+    category: 'Arts & Language', color: CategoryColors.blue,
     assesses: 'Translators, interpreters, and language professionals',
     website: 'https://www.naati.com.au',
     typicalTime: '4–8 weeks', feeRange: '$200–$500',
@@ -369,7 +369,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'alia', abbr: 'ALIA', name: 'Australian Library and Information Association',
-    category: 'Arts & Language', color: '#4F8EF7',
+    category: 'Arts & Language', color: CategoryColors.blue,
     assesses: 'Librarians, information managers, knowledge managers',
     website: 'https://www.alia.org.au',
     typicalTime: '6–10 weeks', feeRange: '$200–$400',
@@ -379,7 +379,7 @@ const AUTHORITIES: Authority[] = [
   // ── Additional Health & Medical ──────────────────────────────────────────
   {
     id: 'adc', abbr: 'ADC', name: 'Australian Dental Council',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Dentists, dental hygienists, dental therapists, dental prosthetists',
     website: 'https://www.adc.org.au',
     typicalTime: '12–18 months', feeRange: '$2,000–$3,500',
@@ -390,7 +390,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'aims', abbr: 'AIMS', name: 'Australian Institute of Medical Scientists',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Medical scientists and laboratory medicine professionals',
     website: 'https://www.aims.org.au',
     typicalTime: '6–10 weeks', feeRange: '$600–$900',
@@ -398,7 +398,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'asmirt', abbr: 'ASMIRT', name: 'Australian Society of Medical Imaging and Radiation Therapy',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Medical radiation practitioners, diagnostic radiographers, radiation therapists, sonographers',
     website: 'https://www.asmirt.org',
     typicalTime: '8–12 weeks', feeRange: '$700–$1,100',
@@ -406,7 +406,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'apharmac', abbr: 'APharmC', name: 'Australian Pharmacy Council',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Pharmacists',
     website: 'https://www.pharmacycouncil.org.au',
     typicalTime: '12–20 weeks', feeRange: '$1,500–$2,500',
@@ -417,7 +417,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'aps', abbr: 'APS', name: 'Australian Psychological Society',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Psychologists',
     website: 'https://www.psychology.org.au',
     typicalTime: '8–12 weeks', feeRange: '$1,000–$1,500',
@@ -425,7 +425,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'aoac', abbr: 'AOAC', name: 'Australasian Osteopathic Accreditation Council',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Osteopaths',
     website: 'https://www.osteopathiccouncil.org.au',
     typicalTime: '10–14 weeks', feeRange: '$900–$1,400',
@@ -433,7 +433,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'aopa', abbr: 'AOPA', name: 'Australian Orthotic Prosthetic Association',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Orthotists and prosthetists',
     website: 'https://www.aopa.org.au',
     typicalTime: '8–12 weeks', feeRange: '$900–$1,300',
@@ -441,7 +441,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'otc', abbr: 'OTC', name: 'Occupational Therapy Council of Australia',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Occupational therapists',
     website: 'https://www.otcouncil.com.au',
     typicalTime: '8–10 weeks', feeRange: '$800–$1,200',
@@ -449,7 +449,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'podba', abbr: 'PodBA', name: 'Podiatry Board of Australia (via AHPRA)',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Podiatrists',
     website: 'https://www.podiatryboard.gov.au',
     typicalTime: '8–12 weeks', feeRange: '$800–$1,200',
@@ -457,7 +457,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'ccea', abbr: 'CCEA', name: 'Council on Chiropractic Education Australasia',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Chiropractors',
     website: 'https://www.ccea.com.au',
     typicalTime: '10–16 weeks', feeRange: '$1,200–$2,000',
@@ -465,7 +465,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'cmba', abbr: 'CMBA', name: 'Chinese Medicine Board of Australia (via AHPRA)',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Chinese medicine practitioners, acupuncturists, Chinese herbal medicine practitioners',
     website: 'https://www.chinesemedicineboard.gov.au',
     typicalTime: '10–16 weeks', feeRange: '$800–$1,500',
@@ -473,7 +473,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'anzsnm', abbr: 'ANZSNM', name: 'Australian & New Zealand Society of Nuclear Medicine',
-    category: 'Health & Medical', color: '#FF6B8A',
+    category: 'Health & Medical', color: CategoryColors.pink,
     assesses: 'Nuclear medicine technologists',
     website: 'https://www.anzsnm.org.au',
     typicalTime: '8–12 weeks', feeRange: '$700–$1,100',
@@ -483,7 +483,7 @@ const AUTHORITIES: Authority[] = [
   // ── Transport & Aviation ─────────────────────────────────────────────────
   {
     id: 'amsa', abbr: 'AMSA', name: 'Australian Maritime Safety Authority',
-    category: 'Trades', color: '#FFB800',
+    category: 'Trades', color: CategoryColors.amber,
     assesses: 'Ship masters, maritime officers, marine surveyors',
     website: 'https://www.amsa.gov.au',
     typicalTime: '10–16 weeks', feeRange: '$1,000–$2,000',
@@ -494,7 +494,7 @@ const AUTHORITIES: Authority[] = [
   },
   {
     id: 'casa', abbr: 'CASA', name: 'Civil Aviation Safety Authority',
-    category: 'Engineering & IT', color: '#00C2FF',
+    category: 'Engineering & IT', color: CategoryColors.cyan,
     assesses: 'Aircraft maintenance engineers, avionics engineers, air traffic controllers',
     website: 'https://www.casa.gov.au',
     typicalTime: '10–18 weeks', feeRange: '$1,500–$3,000',
@@ -507,7 +507,7 @@ const AUTHORITIES: Authority[] = [
   // ── Management ───────────────────────────────────────────────────────────
   {
     id: 'iml', abbr: 'IML', name: 'IML (Institute of Managers and Leaders)',
-    category: 'Business & Finance', color: '#FFCD00',
+    category: 'Business & Finance', color: CategoryColors.goldBright,
     assesses: 'Managers and senior executives (general management occupations)',
     website: 'https://managersandleaders.com.au',
     typicalTime: '6–10 weeks', feeRange: '$700–$1,100',
@@ -517,7 +517,7 @@ const AUTHORITIES: Authority[] = [
   // ── Community Work ───────────────────────────────────────────────────────
   {
     id: 'cwa', abbr: 'CWA', name: 'Community Work Australia',
-    category: 'Education & Social', color: '#00D68F',
+    category: 'Education & Social', color: CategoryColors.green,
     assesses: 'Community workers and welfare support workers',
     website: 'https://communitywork.org.au',
     typicalTime: '6–8 weeks', feeRange: '$500–$800',
@@ -527,7 +527,7 @@ const AUTHORITIES: Authority[] = [
   // ── Legal ────────────────────────────────────────────────────────────────
   {
     id: 'slaa', abbr: 'SLAA', name: 'State/Territory Legal Admissions Authority',
-    category: 'General', color: '#A78BFA',
+    category: 'General', color: CategoryColors.purple,
     assesses: 'Lawyers (solicitors and barristers)',
     website: 'https://immi.homeaffairs.gov.au/visas/working-in-australia/skills-assessment/approved-assessing-authorities',
     typicalTime: '12–24 weeks', feeRange: '$1,500–$3,500',
@@ -593,7 +593,7 @@ export default function SkillAssessmentScreen() {
     >
       {/* Header */}
       <LinearGradient
-        colors={['#001A3D', '#001224']}
+        colors={Gradients.header}
         style={[styles.header, { paddingTop: insets.top + 60 }]}
       >
         <View style={styles.headerBadge}>
@@ -601,7 +601,7 @@ export default function SkillAssessmentScreen() {
           <Text style={[styles.headerBadgeText, { color: Colors.white }]}>{AUTHORITIES.length} assessment bodies</Text>
         </View>
         <Text style={[styles.headerTitle, { color: Colors.white }]}>Skills Assessment</Text>
-        <Text style={[styles.headerSub, { color: 'rgba(255,255,255,0.75)' }]}>
+        <Text style={[styles.headerSub, { color: OnDark.textSub }]}>
           Find the right assessing authority for your occupation and understand what your assessment involves.
         </Text>
       </LinearGradient>
@@ -621,7 +621,7 @@ export default function SkillAssessmentScreen() {
             returnKeyType="search"
           />
           {query.length > 0 && (
-            <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}>
               <Ionicons name="close-circle" size={16} color={Colors.textMuted} />
             </TouchableOpacity>
           )}
@@ -699,7 +699,7 @@ export default function SkillAssessmentScreen() {
                           {auth.abbr}
                         </Text>
                       </View>
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={[styles.authName, {color: Colors.textPrimary}]} numberOfLines={isOpen ? undefined : 1}>
                           {auth.name}
                         </Text>
@@ -787,39 +787,39 @@ export default function SkillAssessmentScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
 
-  header: { paddingHorizontal: Spacing.xl, paddingBottom: Spacing.xxl },
+  header: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl },
   headerBadge: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.xs,
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,205,0,0.12)',
-    borderWidth: 1, borderColor: 'rgba(255,205,0,0.25)',
+    backgroundColor: Colors.secondary + '1F',
+    borderWidth: 1, borderColor: Colors.secondary + '40',
     paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs,
     borderRadius: Radius.full, marginBottom: Spacing.md,
   },
-  headerBadgeText: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold },
-  headerTitle: { fontSize: FontSize.xxxl, fontWeight: FontWeight.extraBold, marginBottom: Spacing.sm, letterSpacing: -0.5 },
-  headerSub: { fontSize: FontSize.md, lineHeight: 22 },
+  headerBadgeText: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+  headerTitle: { fontSize: FontSize.xxxl, fontFamily: FontFamily.extraBold, fontWeight: FontWeight.extraBold, marginBottom: Spacing.sm, letterSpacing: -0.5 },
+  headerSub: { fontFamily: FontFamily.regular, fontSize: FontSize.md, lineHeight: 22 },
 
   searchWrap: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: Spacing.sm },
   searchBox: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
     borderRadius: Radius.lg, borderWidth: 1,
-    paddingHorizontal: Spacing.md, paddingVertical: 10,
+    paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, minHeight: MinTouch,
   },
-  searchInput: { flex: 1, fontSize: FontSize.md },
+  searchInput: { flex: 1, fontFamily: FontFamily.regular, fontSize: FontSize.md },
 
   catScroll: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, gap: Spacing.sm },
   catChip: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 12, paddingVertical: 6,
+    paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, minHeight: MinTouch, justifyContent: 'center',
     borderRadius: Radius.full, borderWidth: 1,
   },
   catChipActive: { },
-  catChipText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
+  catChipText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
   catChipTextActive: { },
 
   resultRow: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xs },
-  resultText: { fontSize: FontSize.xs },
+  resultText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs },
 
   list: { paddingHorizontal: Spacing.lg },
 
@@ -837,14 +837,14 @@ const styles = StyleSheet.create({
   abbrBadge: {
     paddingHorizontal: 8, paddingVertical: 4,
     borderRadius: Radius.sm, borderWidth: 1,
-    maxWidth: 110, alignItems: 'center',
+    maxWidth: 110, alignItems: 'center', flexShrink: 0,
   },
-  abbrText: { fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.3 },
-  authName: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, flex: 1, lineHeight: 18 },
+  abbrText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold, letterSpacing: 0.3 },
+  authName: { fontSize: FontSize.sm, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold, flex: 1, lineHeight: 18 },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
-  catLabel: { fontSize: 10 },
+  catLabel: { fontFamily: FontFamily.regular, fontSize: FontSize.caption },
 
-  assessesSummary: { fontSize: FontSize.xs, lineHeight: 17, marginBottom: 2 },
+  assessesSummary: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, lineHeight: 17, marginBottom: 2 },
 
   detail: { marginTop: Spacing.sm },
   metaRow: {
@@ -857,29 +857,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md, paddingVertical: 10,
   },
   metaDivider: { width: 1, height: 32 },
-  metaLabel: { fontSize: 9, fontWeight: FontWeight.semiBold, letterSpacing: 0.3 },
-  metaVal: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  metaLabel: { fontSize: FontSize.caption, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, letterSpacing: 0.3 },
+  metaVal: { fontSize: FontSize.xs, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
 
   notes: { marginBottom: Spacing.sm },
   noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, marginBottom: 6 },
   noteDot: { width: 5, height: 5, borderRadius: 3, marginTop: 5 },
-  noteText: { flex: 1, fontSize: FontSize.xs, lineHeight: 17 },
+  noteText: { flex: 1, fontFamily: FontFamily.regular, fontSize: FontSize.xs, lineHeight: 17 },
 
   websiteBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingVertical: 8, paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, minHeight: MinTouch, justifyContent: 'center',
     borderRadius: Radius.sm, borderWidth: 1,
   },
-  websiteBtnText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold, flex: 1 },
+  websiteBtnText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, flex: 1 },
 
   empty: { alignItems: 'center', paddingVertical: Spacing.xxl, gap: Spacing.sm },
-  emptyText: { fontSize: FontSize.md },
-  emptyReset: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold, marginTop: 4 },
+  emptyText: { fontFamily: FontFamily.regular, fontSize: FontSize.md },
+  emptyReset: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, marginTop: 4 },
 
   footerNote: {
     flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm,
     marginHorizontal: Spacing.lg, marginTop: Spacing.md,
     padding: Spacing.md, borderRadius: Radius.md,
   },
-  footerNoteText: { flex: 1, fontSize: FontSize.xs, lineHeight: 16 },
+  footerNoteText: { flex: 1, fontFamily: FontFamily.regular, fontSize: FontSize.xs, lineHeight: 16 },
 });

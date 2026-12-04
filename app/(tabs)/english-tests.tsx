@@ -9,7 +9,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../constants/theme';
+import { Colors, Spacing, Radius, FontSize, FontWeight, CategoryColors, Gradients, MinTouch, FontFamily } from '../../constants/theme';
 import { useColors } from '../../constants/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openExternalUrl } from '../../utils/openExternalUrl';
@@ -64,7 +64,7 @@ const TESTS: TestData[] = [
     name: 'IELTS',
     full: 'International English Language Testing System',
     icon: 'document-text-outline',
-    color: '#4F8EF7',
+    color: CategoryColors.blue,
     format: 'Paper-based & Computer-delivered',
     delivery: 'Test centre',
     validity: 'Usually up to 3 years; visa-specific',
@@ -72,21 +72,21 @@ const TESTS: TestData[] = [
     website: 'https://www.ielts.org',
     overview: 'The most widely accepted English test for Australian skilled visas. Four skills assessed separately — all four bands must individually meet the minimum, no averaging allowed.',
     proficiency: [
-      { label: 'Vocational', score: '5.0 avg · no band below 4.5', description: 'SC 482 Short-term stream', color: '#FF7043' },
-      { label: 'Functional', score: '4.5 avg · no band below 4.0', description: 'SC 820/801 Partner visa', color: '#FFB800' },
-      { label: 'Competent',  score: '6.0 in each band',            description: 'Minimum for most skilled & employer visas', pointsBonus: '0 pts', color: '#0096CC' },
-      { label: 'Proficient', score: '7.0 in each band',            description: 'EOI bonus points', pointsBonus: '+10 pts', color: '#D4A600' },
-      { label: 'Superior',   score: '8.0 in each band',            description: 'EOI bonus points', pointsBonus: '+20 pts', color: '#FF6B8A' },
+      { label: 'Vocational', score: '5.0 avg · no band below 4.5', description: 'SC 482 Short-term stream', color: CategoryColors.orange },
+      { label: 'Functional', score: '4.5 avg · no band below 4.0', description: 'SC 820/801 Partner visa', color: CategoryColors.amber },
+      { label: 'Competent',  score: '6.0 in each band',            description: 'Minimum for most skilled & employer visas', pointsBonus: '0 pts', color: CategoryColors.teal },
+      { label: 'Proficient', score: '7.0 in each band',            description: 'EOI bonus points', pointsBonus: '+10 pts', color: CategoryColors.gold },
+      { label: 'Superior',   score: '8.0 in each band',            description: 'EOI bonus points', pointsBonus: '+20 pts', color: CategoryColors.pink },
     ],
     visaRequirements: [
-      { code: '189',     name: 'Skilled Independent',      color: '#4F8EF7', level: 'Competent',  score: '6.0 each band',       notes: ['All 4 bands must individually meet 6.0 — no averaging', 'Proficient (7.0) earns +10 pts in EOI', 'Superior (8.0) earns +20 pts in EOI'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
-      { code: '190',     name: 'Skilled Nominated',        color: '#00C2FF', level: 'Competent',  score: '6.0 each band',       notes: ['Same band rule as 189 — no averaging', 'State may require higher English for nomination'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
-      { code: '491',     name: 'Skilled Work Regional',    color: '#A78BFA', level: 'Competent',  score: '6.0 each band',       notes: ['Same as 189/190 minimum', 'Regional sponsor may impose higher requirements'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
-      { code: '482',     name: 'Skills in Demand Visa (Subclass 482)', color: '#FF6B8A', level: 'Vocational', score: '5.0 avg · 4.5 min', notes: ['Short-term stream: 5.0 avg, no band below 4.5', 'Core Skills & Specialist streams: Competent (6.0 each)'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
-      { code: '186',     name: 'Employer Nominated (ENS)', color: '#FF7043', level: 'Competent',  score: '6.0 each band',       notes: ['Direct Entry stream: 6.0 in each band', 'Result must be no more than 3 years old'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
-      { code: '485',     name: 'Temporary Graduate',       color: '#00D68F', level: 'Minimum English', score: '6.5 overall · 5.5 each', notes: ['For IELTS Academic or General Training', 'Test must be taken in the 12 months before application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
-      { code: '820/801', name: 'Partner Visa',             color: '#FFB800', level: 'Functional', score: '4.5 avg · 4.0 min',   notes: ['Functional English or pay language fee (BIIP)', 'Sponsor may waive in some circumstances'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/partner-820-801' },
-      { code: '500',     name: 'Student Visa',             color: '#7C3AED', level: 'Varies',     score: 'Set by institution',  notes: ['University degrees: typically IELTS 6.0–6.5', 'TAFE/VET: typically 5.5', 'English schools: typically 4.5–5.5'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500' },
+      { code: '189',     name: 'Skilled Independent',      color: CategoryColors.blue, level: 'Competent',  score: '6.0 each band',       notes: ['All 4 bands must individually meet 6.0 — no averaging', 'Proficient (7.0) earns +10 pts in EOI', 'Superior (8.0) earns +20 pts in EOI'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
+      { code: '190',     name: 'Skilled Nominated',        color: CategoryColors.cyan, level: 'Competent',  score: '6.0 each band',       notes: ['Same band rule as 189 — no averaging', 'State may require higher English for nomination'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
+      { code: '491',     name: 'Skilled Work Regional',    color: CategoryColors.purple, level: 'Competent',  score: '6.0 each band',       notes: ['Same as 189/190 minimum', 'Regional sponsor may impose higher requirements'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
+      { code: '482',     name: 'Skills in Demand Visa (Subclass 482)', color: CategoryColors.pink, level: 'Vocational', score: '5.0 avg · 4.5 min', notes: ['Short-term stream: 5.0 avg, no band below 4.5', 'Core Skills & Specialist streams: Competent (6.0 each)'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
+      { code: '186',     name: 'Employer Nominated (ENS)', color: CategoryColors.orange, level: 'Competent',  score: '6.0 each band',       notes: ['Direct Entry stream: 6.0 in each band', 'Result must be no more than 3 years old'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
+      { code: '485',     name: 'Temporary Graduate',       color: CategoryColors.green, level: 'Minimum English', score: '6.5 overall · 5.5 each', notes: ['For IELTS Academic or General Training', 'Test must be taken in the 12 months before application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
+      { code: '820/801', name: 'Partner Visa',             color: CategoryColors.amber, level: 'Functional', score: '4.5 avg · 4.0 min',   notes: ['Functional English or pay language fee (BIIP)', 'Sponsor may waive in some circumstances'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/partner-820-801' },
+      { code: '500',     name: 'Student Visa',             color: CategoryColors.purpleDark, level: 'Varies',     score: 'Set by institution',  notes: ['University degrees: typically IELTS 6.0–6.5', 'TAFE/VET: typically 5.5', 'English schools: typically 4.5–5.5'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500' },
     ],
     centers: [
       { label: 'IDP Australia — Book IELTS',      sublabel: 'Official administrator · real-time seat availability', url: 'https://ielts.idp.com/australia', badge: 'Official' },
@@ -98,7 +98,7 @@ const TESTS: TestData[] = [
     name: 'PTE',
     full: 'Pearson Test of English Academic',
     icon: 'laptop-outline',
-    color: '#00C2FF',
+    color: CategoryColors.cyan,
     format: 'Computer-based (AI-scored)',
     delivery: 'Test centre',
     validity: 'No official expiry (DHA accepts up to 3 years)',
@@ -106,19 +106,19 @@ const TESTS: TestData[] = [
     website: 'https://www.pearsonpte.com',
     overview: 'Fully computer-based and AI-scored. Fast results (usually 48 hrs). Accepted by all Australian skilled visa types. Each of the four communicative skills must individually meet the minimum.',
     proficiency: [
-      { label: 'Vocational', score: '36 in each communicative skill', description: 'SC 482 Short-term stream', color: '#FF7043' },
-      { label: 'Competent',  score: '50 in each communicative skill', description: 'Minimum for skilled & employer visas', pointsBonus: '0 pts', color: '#0096CC' },
-      { label: 'Proficient', score: '65 in each communicative skill', description: 'EOI bonus points', pointsBonus: '+10 pts', color: '#D4A600' },
-      { label: 'Superior',   score: '79 in each communicative skill', description: 'EOI bonus points', pointsBonus: '+20 pts', color: '#FF6B8A' },
+      { label: 'Vocational', score: '36 in each communicative skill', description: 'SC 482 Short-term stream', color: CategoryColors.orange },
+      { label: 'Competent',  score: '50 in each communicative skill', description: 'Minimum for skilled & employer visas', pointsBonus: '0 pts', color: CategoryColors.teal },
+      { label: 'Proficient', score: '65 in each communicative skill', description: 'EOI bonus points', pointsBonus: '+10 pts', color: CategoryColors.gold },
+      { label: 'Superior',   score: '79 in each communicative skill', description: 'EOI bonus points', pointsBonus: '+20 pts', color: CategoryColors.pink },
     ],
     visaRequirements: [
-      { code: '189', name: 'Skilled Independent',      color: '#4F8EF7', level: 'Competent',  score: '50 each skill', notes: ['All 4 skills must individually reach 50 — no averaging', 'Proficient (65) earns +10 pts; Superior (79) earns +20 pts'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
-      { code: '190', name: 'Skilled Nominated',        color: '#00C2FF', level: 'Competent',  score: '50 each skill', notes: ['Same as 189 — each skill must individually reach 50', 'State nomination may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
-      { code: '491', name: 'Skilled Work Regional',    color: '#A78BFA', level: 'Competent',  score: '50 each skill', notes: ['Same as 189/190 minimum', 'Regional sponsor may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
-      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: '#FF6B8A', level: 'Vocational', score: '36 each skill', notes: ['Short-term stream: 36 in each skill', 'Core Skills & Specialist streams: 50 in each skill'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
-      { code: '186', name: 'Employer Nominated (ENS)', color: '#FF7043', level: 'Competent',  score: '50 each skill', notes: ['50 in each communicative skill', 'Results accepted up to 3 years from application date'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
-      { code: '485', name: 'Temporary Graduate',       color: '#00D68F', level: 'Minimum English', score: '55 overall · 40 L · 42 R · 41 W · 39 S', notes: ['For tests taken on or after 7 August 2025', 'Earlier tests: 57 overall · 43 L · 48 R · 51 W · 42 S; test must be within 12 months'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
-      { code: '500', name: 'Student Visa',             color: '#7C3AED', level: 'Varies',     score: 'Set by institution', notes: ['Minimum set by education provider, not DHA', 'Most universities: equivalent to IELTS 6.0–6.5'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500' },
+      { code: '189', name: 'Skilled Independent',      color: CategoryColors.blue, level: 'Competent',  score: '50 each skill', notes: ['All 4 skills must individually reach 50 — no averaging', 'Proficient (65) earns +10 pts; Superior (79) earns +20 pts'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
+      { code: '190', name: 'Skilled Nominated',        color: CategoryColors.cyan, level: 'Competent',  score: '50 each skill', notes: ['Same as 189 — each skill must individually reach 50', 'State nomination may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
+      { code: '491', name: 'Skilled Work Regional',    color: CategoryColors.purple, level: 'Competent',  score: '50 each skill', notes: ['Same as 189/190 minimum', 'Regional sponsor may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
+      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: CategoryColors.pink, level: 'Vocational', score: '36 each skill', notes: ['Short-term stream: 36 in each skill', 'Core Skills & Specialist streams: 50 in each skill'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
+      { code: '186', name: 'Employer Nominated (ENS)', color: CategoryColors.orange, level: 'Competent',  score: '50 each skill', notes: ['50 in each communicative skill', 'Results accepted up to 3 years from application date'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
+      { code: '485', name: 'Temporary Graduate',       color: CategoryColors.green, level: 'Minimum English', score: '55 overall · 40 L · 42 R · 41 W · 39 S', notes: ['For tests taken on or after 7 August 2025', 'Earlier tests: 57 overall · 43 L · 48 R · 51 W · 42 S; test must be within 12 months'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
+      { code: '500', name: 'Student Visa',             color: CategoryColors.purpleDark, level: 'Varies',     score: 'Set by institution', notes: ['Minimum set by education provider, not DHA', 'Most universities: equivalent to IELTS 6.0–6.5'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500' },
     ],
     centers: [
       { label: 'Pearson PTE — Book a Test', sublabel: 'Computer-based · centres in all major Australian cities', url: 'https://www.pearsonpte.com/pte-academic', badge: 'Official' },
@@ -128,7 +128,7 @@ const TESTS: TestData[] = [
     name: 'TOEFL iBT',
     full: 'Test of English as a Foreign Language – Internet-Based',
     icon: 'school-outline',
-    color: '#FF6B8A',
+    color: CategoryColors.pink,
     format: 'Internet-based (iBT)',
     delivery: 'Approved test centre only',
     validity: 'Usually up to 3 years; visa-specific',
@@ -136,17 +136,17 @@ const TESTS: TestData[] = [
     website: 'https://www.ets.org/toefl',
     overview: 'Accepted only when taken at an approved test centre. Tests from 26 July 2023 to 4 May 2024 were not approved. For tests from 7 August 2025, select “Taking TOEFL for Australia” when registering. TOEFL iBT Home Edition is not accepted.',
     proficiency: [
-      { label: 'Competent',  score: '16 L · 16 R · 19 W · 19 S', description: 'Tests from 7 August 2025', pointsBonus: '0 pts', color: '#0096CC' },
-      { label: 'Proficient', score: '22 L · 22 R · 26 W · 24 S', description: 'EOI English-language points', pointsBonus: '+10 pts', color: '#D4A600' },
-      { label: 'Superior',   score: '26 L · 27 R · 30 W · 28 S', description: 'EOI English-language points', pointsBonus: '+20 pts', color: '#FF6B8A' },
+      { label: 'Competent',  score: '16 L · 16 R · 19 W · 19 S', description: 'Tests from 7 August 2025', pointsBonus: '0 pts', color: CategoryColors.teal },
+      { label: 'Proficient', score: '22 L · 22 R · 26 W · 24 S', description: 'EOI English-language points', pointsBonus: '+10 pts', color: CategoryColors.gold },
+      { label: 'Superior',   score: '26 L · 27 R · 30 W · 28 S', description: 'EOI English-language points', pointsBonus: '+20 pts', color: CategoryColors.pink },
     ],
     visaRequirements: [
-      { code: '189', name: 'Skilled Independent',      color: '#4F8EF7', level: 'Competent', score: '16 L · 16 R · 19 W · 19 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Proficient and Superior TOEFL scores can earn EOI points'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
-      { code: '190', name: 'Skilled Nominated',        color: '#00C2FF', level: 'Competent', score: '16 L · 16 R · 19 W · 19 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'State nomination may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
-      { code: '491', name: 'Skilled Work Regional',    color: '#A78BFA', level: 'Competent', score: '16 L · 16 R · 19 W · 19 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Nomination criteria may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
-      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: '#FF6B8A', level: 'Minimum English', score: '8 L · 8 R · 9 W · 14 S', notes: ['For Core and Specialist Skills tests from 13 September 2025', 'Exemptions may apply'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
-      { code: '186', name: 'Employer Nominated (ENS)', color: '#FF7043', level: 'Competent', score: '16 L · 16 R · 19 W · 19 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Evidence window and exemptions depend on the stream'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
-      { code: '485', name: 'Temporary Graduate',       color: '#00D68F', level: 'Visa-specific', score: 'Check current stream rules', notes: ['TOEFL iBT Home Edition is not accepted', 'Test must generally be taken in the 1 year before application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
+      { code: '189', name: 'Skilled Independent',      color: CategoryColors.blue, level: 'Competent', score: '16 L · 16 R · 19 W · 19 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Proficient and Superior TOEFL scores can earn EOI points'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
+      { code: '190', name: 'Skilled Nominated',        color: CategoryColors.cyan, level: 'Competent', score: '16 L · 16 R · 19 W · 19 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'State nomination may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
+      { code: '491', name: 'Skilled Work Regional',    color: CategoryColors.purple, level: 'Competent', score: '16 L · 16 R · 19 W · 19 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Nomination criteria may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
+      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: CategoryColors.pink, level: 'Minimum English', score: '8 L · 8 R · 9 W · 14 S', notes: ['For Core and Specialist Skills tests from 13 September 2025', 'Exemptions may apply'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
+      { code: '186', name: 'Employer Nominated (ENS)', color: CategoryColors.orange, level: 'Competent', score: '16 L · 16 R · 19 W · 19 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Evidence window and exemptions depend on the stream'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
+      { code: '485', name: 'Temporary Graduate',       color: CategoryColors.green, level: 'Visa-specific', score: 'Check current stream rules', notes: ['TOEFL iBT Home Edition is not accepted', 'Test must generally be taken in the 1 year before application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
     ],
     centers: [
       { label: 'ETS — Find TOEFL Test Centres', sublabel: 'Choose an approved test centre and the Australia pathway', url: 'https://www.ets.org/toefl/test-takers/ibt/about/', badge: 'Official' },
@@ -156,7 +156,7 @@ const TESTS: TestData[] = [
     name: 'Cambridge C1',
     full: 'Cambridge C1 Advanced English (CAE)',
     icon: 'ribbon-outline',
-    color: '#A78BFA',
+    color: CategoryColors.purple,
     format: 'Paper-based & Computer-based',
     delivery: 'Approved test centre',
     validity: 'Results do not expire (DHA accepts)',
@@ -164,18 +164,18 @@ const TESTS: TestData[] = [
     website: 'https://www.cambridgeenglish.org',
     overview: 'Globally recognised academic English certificate. Cambridge Scale scores map to CEFR levels. Each component must individually meet the minimum — no overall average accepted by DHA.',
     proficiency: [
-      { label: 'Vocational', score: '154 in each component', description: 'SC 482 Short-term stream', color: '#FF7043' },
-      { label: 'Competent',  score: '169 in each component', description: 'Minimum for skilled & employer visas', pointsBonus: '0 pts', color: '#0096CC' },
-      { label: 'Proficient', score: '185 in each component', description: 'EOI bonus points', pointsBonus: '+10 pts', color: '#D4A600' },
-      { label: 'Superior',   score: '200 in each component', description: 'EOI bonus points', pointsBonus: '+20 pts', color: '#FF6B8A' },
+      { label: 'Vocational', score: '154 in each component', description: 'SC 482 Short-term stream', color: CategoryColors.orange },
+      { label: 'Competent',  score: '169 in each component', description: 'Minimum for skilled & employer visas', pointsBonus: '0 pts', color: CategoryColors.teal },
+      { label: 'Proficient', score: '185 in each component', description: 'EOI bonus points', pointsBonus: '+10 pts', color: CategoryColors.gold },
+      { label: 'Superior',   score: '200 in each component', description: 'EOI bonus points', pointsBonus: '+20 pts', color: CategoryColors.pink },
     ],
     visaRequirements: [
-      { code: '189', name: 'Skilled Independent',      color: '#4F8EF7', level: 'Competent',  score: '169 each component', notes: ['Each component (L, R, W, S, Use of English) must reach 169', 'Proficient (185) earns +10 pts; Superior (200) earns +20 pts'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
-      { code: '190', name: 'Skilled Nominated',        color: '#00C2FF', level: 'Competent',  score: '169 each component', notes: ['Same as 189 — each component individually', 'State/territory nomination may set higher requirement'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
-      { code: '491', name: 'Skilled Work Regional',    color: '#A78BFA', level: 'Competent',  score: '169 each component', notes: ['Same as 189/190 minimum per component', 'Regional sponsor may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
-      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: '#FF6B8A', level: 'Vocational', score: '154 each component', notes: ['Short-term stream: 154 each component', 'Core Skills & Specialist streams: 169 each component'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
-      { code: '186', name: 'Employer Nominated (ENS)', color: '#FF7043', level: 'Competent',  score: '169 each component', notes: ['Each component must meet 169 individually', 'Cambridge results do not have an expiry date'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
-      { code: '485', name: 'Temporary Graduate',       color: '#00D68F', level: 'Competent',  score: '169 each component', notes: ['Waived if 2+ years of Australian study completed', 'Test must be within 3 years of application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
+      { code: '189', name: 'Skilled Independent',      color: CategoryColors.blue, level: 'Competent',  score: '169 each component', notes: ['Each component (L, R, W, S, Use of English) must reach 169', 'Proficient (185) earns +10 pts; Superior (200) earns +20 pts'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
+      { code: '190', name: 'Skilled Nominated',        color: CategoryColors.cyan, level: 'Competent',  score: '169 each component', notes: ['Same as 189 — each component individually', 'State/territory nomination may set higher requirement'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
+      { code: '491', name: 'Skilled Work Regional',    color: CategoryColors.purple, level: 'Competent',  score: '169 each component', notes: ['Same as 189/190 minimum per component', 'Regional sponsor may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
+      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: CategoryColors.pink, level: 'Vocational', score: '154 each component', notes: ['Short-term stream: 154 each component', 'Core Skills & Specialist streams: 169 each component'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
+      { code: '186', name: 'Employer Nominated (ENS)', color: CategoryColors.orange, level: 'Competent',  score: '169 each component', notes: ['Each component must meet 169 individually', 'Cambridge results do not have an expiry date'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
+      { code: '485', name: 'Temporary Graduate',       color: CategoryColors.green, level: 'Competent',  score: '169 each component', notes: ['Waived if 2+ years of Australian study completed', 'Test must be within 3 years of application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
     ],
     centers: [
       { label: 'Cambridge English — Find a Centre', sublabel: 'Search approved exam centres across Australia', url: 'https://www.cambridgeenglish.org/find-a-centre/', badge: 'Official' },
@@ -185,7 +185,7 @@ const TESTS: TestData[] = [
     name: 'CELPIP',
     full: 'Canadian English Language Proficiency Index Program',
     icon: 'flag-outline',
-    color: '#FF6B8A',
+    color: CategoryColors.pink,
     format: 'Computer-based',
     delivery: 'Designated test centres',
     validity: '2 years',
@@ -193,18 +193,18 @@ const TESTS: TestData[] = [
     website: 'https://www.celpip.ca',
     overview: 'Computer-based English test accepted by DHA for Australian skilled visas. CELPIP scores each of the four communicative skills separately — all must individually meet the minimum. Note: CELPIP does not qualify for Superior English (+20 pts) bonus.',
     proficiency: [
-      { label: 'Vocational', score: '4 in each skill', description: 'SC 482 Short-term stream', color: '#FF7043' },
-      { label: 'Competent',  score: '7 in each skill', description: 'Minimum for skilled & employer visas', pointsBonus: '0 pts', color: '#0096CC' },
-      { label: 'Proficient', score: '8 in each skill', description: 'EOI bonus points', pointsBonus: '+10 pts', color: '#D4A600' },
-      { label: 'Superior',   score: 'Not applicable',  description: 'CELPIP does not qualify for Superior English level', color: '#6B7280' },
+      { label: 'Vocational', score: '4 in each skill', description: 'SC 482 Short-term stream', color: CategoryColors.orange },
+      { label: 'Competent',  score: '7 in each skill', description: 'Minimum for skilled & employer visas', pointsBonus: '0 pts', color: CategoryColors.teal },
+      { label: 'Proficient', score: '8 in each skill', description: 'EOI bonus points', pointsBonus: '+10 pts', color: CategoryColors.gold },
+      { label: 'Superior',   score: 'Not applicable',  description: 'CELPIP does not qualify for Superior English level', color: CategoryColors.grey },
     ],
     visaRequirements: [
-      { code: '189', name: 'Skilled Independent',      color: '#4F8EF7', level: 'Competent',  score: '7 in each skill', notes: ['All 4 skills must individually reach Level 7 — no averaging', 'Proficient (8) earns +10 pts; Superior NOT available via CELPIP'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
-      { code: '190', name: 'Skilled Nominated',        color: '#00C2FF', level: 'Competent',  score: '7 in each skill', notes: ['Same as 189 — each skill must individually reach 7', 'State nomination may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
-      { code: '491', name: 'Skilled Work Regional',    color: '#A78BFA', level: 'Competent',  score: '7 in each skill', notes: ['Same as 189/190 minimum per skill', 'Regional sponsor may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
-      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: '#FF6B8A', level: 'Vocational', score: '4 in each skill', notes: ['Short-term stream: 4 in each skill', 'Core Skills & Specialist streams: 7 in each skill'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
-      { code: '186', name: 'Employer Nominated (ENS)', color: '#FF7043', level: 'Competent',  score: '7 in each skill', notes: ['Each skill must individually meet 7', 'Results must not be more than 2 years old at time of application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
-      { code: '485', name: 'Temporary Graduate',       color: '#00D68F', level: 'Competent',  score: '7 in each skill', notes: ['Waived if 2+ years of Australian study completed', 'Test must be within 2 years of application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
+      { code: '189', name: 'Skilled Independent',      color: CategoryColors.blue, level: 'Competent',  score: '7 in each skill', notes: ['All 4 skills must individually reach Level 7 — no averaging', 'Proficient (8) earns +10 pts; Superior NOT available via CELPIP'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
+      { code: '190', name: 'Skilled Nominated',        color: CategoryColors.cyan, level: 'Competent',  score: '7 in each skill', notes: ['Same as 189 — each skill must individually reach 7', 'State nomination may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
+      { code: '491', name: 'Skilled Work Regional',    color: CategoryColors.purple, level: 'Competent',  score: '7 in each skill', notes: ['Same as 189/190 minimum per skill', 'Regional sponsor may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
+      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: CategoryColors.pink, level: 'Vocational', score: '4 in each skill', notes: ['Short-term stream: 4 in each skill', 'Core Skills & Specialist streams: 7 in each skill'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
+      { code: '186', name: 'Employer Nominated (ENS)', color: CategoryColors.orange, level: 'Competent',  score: '7 in each skill', notes: ['Each skill must individually meet 7', 'Results must not be more than 2 years old at time of application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
+      { code: '485', name: 'Temporary Graduate',       color: CategoryColors.green, level: 'Competent',  score: '7 in each skill', notes: ['Waived if 2+ years of Australian study completed', 'Test must be within 2 years of application'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485' },
     ],
     centers: [
       { label: 'CELPIP — Book a Test', sublabel: 'Computer-delivered · centres across Australia', url: 'https://www.celpip.ca/', badge: 'Official' },
@@ -214,7 +214,7 @@ const TESTS: TestData[] = [
     name: 'OET',
     full: 'Occupational English Test (Healthcare Only)',
     icon: 'medkit-outline',
-    color: '#00D68F',
+    color: CategoryColors.green,
     format: 'Computer-based & Paper-based',
     delivery: 'Test centre',
     validity: '2 years',
@@ -222,16 +222,16 @@ const TESTS: TestData[] = [
     website: 'https://oet.com',
     overview: 'Developed for health professionals and accepted by DHA for visa English evidence. Tests taken from 7 August 2025 use numeric component scores; earlier valid results use letter grades.',
     proficiency: [
-      { label: 'Competent',  score: '290 L · 310 R · 290 W · 330 S', description: 'Tests taken from 7 August 2025', pointsBonus: '0 pts', color: '#0096CC' },
-      { label: 'Proficient', score: '350 L · 360 R · 380 W · 360 S', description: 'EOI English-language points', pointsBonus: '+10 pts', color: '#D4A600' },
-      { label: 'Superior',   score: '390 L · 400 R · 420 W · 400 S', description: 'EOI English-language points', pointsBonus: '+20 pts', color: '#FF6B8A' },
+      { label: 'Competent',  score: '290 L · 310 R · 290 W · 330 S', description: 'Tests taken from 7 August 2025', pointsBonus: '0 pts', color: CategoryColors.teal },
+      { label: 'Proficient', score: '350 L · 360 R · 380 W · 360 S', description: 'EOI English-language points', pointsBonus: '+10 pts', color: CategoryColors.gold },
+      { label: 'Superior',   score: '390 L · 400 R · 420 W · 400 S', description: 'EOI English-language points', pointsBonus: '+20 pts', color: CategoryColors.pink },
     ],
     visaRequirements: [
-      { code: '189', name: 'Skilled Independent',      color: '#4F8EF7', level: 'Competent', score: '290 L · 310 R · 290 W · 330 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Proficient and Superior OET can earn EOI English-language points'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
-      { code: '190', name: 'Skilled Nominated',        color: '#00C2FF', level: 'Competent', score: '290 L · 310 R · 290 W · 330 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'State or territory criteria may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
-      { code: '491', name: 'Skilled Work Regional',    color: '#A78BFA', level: 'Competent', score: '290 L · 310 R · 290 W · 330 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Nomination criteria may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
-      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: '#FF6B8A', level: 'Minimum English', score: '220 L · 240 R · 200 W · 270 S', notes: ['For Core and Specialist Skills tests from 13 September 2025', 'OET@Home is not accepted; exemptions may apply'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
-      { code: '186', name: 'Employer Nominated (ENS)', color: '#FF7043', level: 'Competent', score: '290 L · 310 R · 290 W · 330 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Validity and exemptions depend on the stream'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
+      { code: '189', name: 'Skilled Independent',      color: CategoryColors.blue, level: 'Competent', score: '290 L · 310 R · 290 W · 330 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Proficient and Superior OET can earn EOI English-language points'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189' },
+      { code: '190', name: 'Skilled Nominated',        color: CategoryColors.cyan, level: 'Competent', score: '290 L · 310 R · 290 W · 330 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'State or territory criteria may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-nominated-190' },
+      { code: '491', name: 'Skilled Work Regional',    color: CategoryColors.purple, level: 'Competent', score: '290 L · 310 R · 290 W · 330 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Nomination criteria may require higher scores'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-work-regional-provisional-491' },
+      { code: '482', name: 'Skills in Demand Visa (Subclass 482)', color: CategoryColors.pink, level: 'Minimum English', score: '220 L · 240 R · 200 W · 270 S', notes: ['For Core and Specialist Skills tests from 13 September 2025', 'OET@Home is not accepted; exemptions may apply'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482' },
+      { code: '186', name: 'Employer Nominated (ENS)', color: CategoryColors.orange, level: 'Competent', score: '290 L · 310 R · 290 W · 330 S', notes: ['Current thresholds apply to tests from 7 August 2025', 'Validity and exemptions depend on the stream'], url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186' },
     ],
     centers: [
       { label: 'OET — Book a Test', sublabel: 'Computer-delivered · healthcare professionals only', url: 'https://oet.com/', badge: 'Official' },
@@ -254,8 +254,8 @@ function OverviewRow({ icon, label, value }: { icon: string; label: string; valu
 
 const ov = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: 7, borderBottomWidth: 1 },
-  label: { fontSize: FontSize.xs, width: 86 },
-  value: { flex: 1, fontSize: FontSize.xs, fontWeight: FontWeight.semiBold as any, textAlign: 'right' },
+  label: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, width: 86 },
+  value: { flex: 1, fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any, textAlign: 'right' },
 });
 
 // ─── Screen ────────────────────────────────────────────────────────────────
@@ -287,7 +287,7 @@ export default function EnglishTestsScreen() {
     >
       {/* Header */}
       <LinearGradient
-        colors={['#001A3D', '#001224']}
+        colors={Gradients.header}
         style={[styles.header, { paddingTop: insets.top + 60 }]}
       >
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
@@ -421,7 +421,7 @@ export default function EnglishTestsScreen() {
                 <View style={[styles.cardTitleIcon, { backgroundColor: selectedTest.color + '18' }]}>
                   <Ionicons name={selectedTest.icon as any} size={20} color={selectedTest.color} />
                 </View>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.cardMainTitle, { color: selectedTest.color }]}>{selectedTest.name}</Text>
                   <Text style={[styles.cardFullName, { color: Colors.textSecondary }]}>{selectedTest.full}</Text>
                 </View>
@@ -558,7 +558,7 @@ export default function EnglishTestsScreen() {
         style={styles.partnerBanner}
         onPress={() => void openExternalUrl('mailto:support@jsmglobal.xyz?subject=Test%20Centre%20Partnership%20Enquiry')}
       >
-        <LinearGradient colors={['#0A1A2E', '#0D2240']} style={styles.partnerGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+        <LinearGradient colors={Gradients.partner} style={styles.partnerGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
           <View style={styles.partnerLeft}>
             <View style={styles.partnerIconWrap}>
               <Ionicons name="megaphone-outline" size={18} color={Colors.secondary} />
@@ -594,23 +594,23 @@ export default function EnglishTestsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
 
-  header: { paddingHorizontal: Spacing.xl, paddingBottom: Spacing.xxxl },
+  header: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxxl },
   backBtn: {
     position: 'absolute', top: 0, left: Spacing.lg,
-    width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
+    width: MinTouch, height: MinTouch, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center',
   },
   headerBadge: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, borderRadius: Radius.full,
     paddingHorizontal: Spacing.md, paddingVertical: 5,
     alignSelf: 'flex-start', marginBottom: Spacing.md,
   },
-  headerBadgeText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold as any },
-  headerTitle: { fontSize: FontSize.xxl, fontWeight: FontWeight.extraBold as any, marginBottom: Spacing.sm },
-  headerSub: { fontSize: FontSize.sm, lineHeight: 20 },
+  headerBadgeText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any },
+  headerTitle: { fontSize: FontSize.xxl, fontFamily: FontFamily.extraBold, fontWeight: FontWeight.extraBold as any, marginBottom: Spacing.sm },
+  headerSub: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, lineHeight: 20 },
 
-  selectorSection: { paddingHorizontal: Spacing.xl, marginTop: Spacing.xl },
+  selectorSection: { paddingHorizontal: Spacing.lg, marginTop: Spacing.xl },
   selectorLabel: {
-    fontSize: FontSize.xs, fontWeight: FontWeight.semiBold as any,
+    fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any,
     textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: Spacing.sm,
   },
   selectorBtn: {
@@ -620,9 +620,9 @@ const styles = StyleSheet.create({
   },
   selectorBtnOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   selectorIcon: { width: 36, height: 36, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
-  selectorName: { fontSize: FontSize.sm, fontWeight: FontWeight.bold as any },
-  selectorFull: { fontSize: FontSize.xs, marginTop: 1 },
-  selectorPlaceholder: { fontSize: FontSize.sm },
+  selectorName: { fontSize: FontSize.sm, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any },
+  selectorFull: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 1 },
+  selectorPlaceholder: { fontFamily: FontFamily.regular, fontSize: FontSize.sm },
 
   dropdown: {
     borderWidth: 1, borderTopWidth: 0,
@@ -632,22 +632,21 @@ const styles = StyleSheet.create({
   dropdownItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.md + 2 },
   dropdownDivider: { borderBottomWidth: 1 },
   dropdownIcon: { width: 34, height: 34, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
-  dropdownName: { fontSize: FontSize.sm, fontWeight: FontWeight.bold as any },
-  dropdownFull: { fontSize: FontSize.xs, marginTop: 1 },
+  dropdownName: { fontSize: FontSize.sm, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any },
+  dropdownFull: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 1 },
 
-  emptyState: { alignItems: 'center', paddingHorizontal: Spacing.xl, paddingTop: Spacing.xxxl, paddingBottom: Spacing.xl },
+  emptyState: { alignItems: 'center', paddingHorizontal: Spacing.lg, paddingTop: Spacing.xxxl, paddingBottom: Spacing.xl },
   emptyIconWrap: {
     width: 64, height: 64, borderRadius: 32,
-    backgroundColor: 'rgba(255,255,255,0.05)',
     alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.lg,
   },
-  emptyTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold as any, marginBottom: Spacing.xs },
-  emptySub: { fontSize: FontSize.sm, textAlign: 'center', lineHeight: 20, marginBottom: Spacing.xl },
+  emptyTitle: { fontSize: FontSize.md, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any, marginBottom: Spacing.xs },
+  emptySub: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, textAlign: 'center', lineHeight: 20, marginBottom: Spacing.xl },
   emptyPills: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, justifyContent: 'center' },
-  emptyPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.full, borderWidth: 1 },
-  emptyPillText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold as any },
+  emptyPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.full, borderWidth: 1, minHeight: MinTouch },
+  emptyPillText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any },
 
-  detailWrap: { paddingHorizontal: Spacing.xl, marginTop: Spacing.xl, gap: Spacing.lg },
+  detailWrap: { paddingHorizontal: Spacing.lg, marginTop: Spacing.xl, gap: Spacing.lg },
 
   card: { borderRadius: Radius.lg,
     borderWidth: 1, overflow: 'hidden',
@@ -655,30 +654,31 @@ const styles = StyleSheet.create({
   cardTopStrip: { height: 3 },
   cardInner: { padding: Spacing.lg },
   cardTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md, marginBottom: Spacing.md },
+  // (title column below uses flex:1 + minWidth:0 so long test names shrink, not overflow)
   cardTitleIcon: { width: 44, height: 44, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
-  cardMainTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold as any },
-  cardFullName: { fontSize: FontSize.xs, marginTop: 2, lineHeight: 16 },
+  cardMainTitle: { fontSize: FontSize.lg, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any },
+  cardFullName: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 2, lineHeight: 16 },
   webBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     borderWidth: 1, borderRadius: Radius.full,
-    paddingHorizontal: Spacing.sm, paddingVertical: 4,
+    paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm, minHeight: MinTouch, justifyContent: 'center',
   },
-  webBtnText: { fontSize: 10, fontWeight: FontWeight.semiBold as any },
-  overviewText: { fontSize: FontSize.xs, lineHeight: 18, marginBottom: Spacing.md },
+  webBtnText: { fontSize: FontSize.caption, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any },
+  overviewText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, lineHeight: 18, marginBottom: Spacing.md },
 
-  sectionHead: { fontSize: FontSize.md, fontWeight: FontWeight.bold as any, marginBottom: 2 },
-  sectionSub: { fontSize: FontSize.xs, marginBottom: Spacing.md },
+  sectionHead: { fontSize: FontSize.md, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any, marginBottom: 2 },
+  sectionSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginBottom: Spacing.md },
 
   levelRow: {
     borderLeftWidth: 3, paddingLeft: Spacing.md,
     paddingVertical: Spacing.sm, marginBottom: Spacing.sm,
   },
   levelTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: 3 },
-  levelName: { fontSize: FontSize.sm, fontWeight: FontWeight.bold as any },
+  levelName: { fontSize: FontSize.sm, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any },
   bonusBadge: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: 7, paddingVertical: 2 },
-  bonusText: { fontSize: 10, fontWeight: FontWeight.bold as any },
-  levelScore: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold as any },
-  levelDesc: { fontSize: FontSize.xs, marginTop: 2 },
+  bonusText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any },
+  levelScore: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any },
+  levelDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 2 },
 
   visaRow: {
     flexDirection: 'row',
@@ -690,21 +690,21 @@ const styles = StyleSheet.create({
   visaBody: { flex: 1, padding: Spacing.md },
   visaTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   visaCodePill: { borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: 8, paddingVertical: 3, minWidth: 50, alignItems: 'center' },
-  visaCode: { fontSize: 10, fontWeight: FontWeight.bold as any },
-  visaName: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold as any },
+  visaCode: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any },
+  visaName: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any },
   visaScoreRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  visaScore: { fontSize: 11, fontWeight: FontWeight.bold as any },
+  visaScore: { fontSize: FontSize.xs, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any },
   visaNotes: { marginTop: Spacing.md, borderTopWidth: 1, paddingTop: Spacing.md, gap: Spacing.sm },
   noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
   noteDot: { width: 5, height: 5, borderRadius: 3, marginTop: 6 },
-  noteText: { flex: 1, fontSize: FontSize.xs, lineHeight: 18 },
+  noteText: { flex: 1, fontFamily: FontFamily.regular, fontSize: FontSize.xs, lineHeight: 18 },
   dhaBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     borderWidth: 1, borderRadius: Radius.sm,
-    paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs + 2,
+    paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, minHeight: MinTouch, justifyContent: 'center',
     alignSelf: 'flex-start', marginTop: Spacing.xs,
   },
-  dhaBtnText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold as any },
+  dhaBtnText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any },
 
   centerRow: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
@@ -712,41 +712,41 @@ const styles = StyleSheet.create({
     padding: Spacing.md, marginBottom: Spacing.sm,
   },
   centerIcon: { width: 38, height: 38, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
-  centerLabel: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold as any },
-  centerSub: { fontSize: FontSize.xs, marginTop: 2 },
+  centerLabel: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any },
+  centerSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 2 },
   centerRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   officialBadge: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 2 },
-  officialBadgeText: { fontSize: 10, fontWeight: FontWeight.bold as any },
+  officialBadgeText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any },
 
   partnerBanner: {
-    marginHorizontal: Spacing.xl, marginTop: Spacing.xl,
+    marginHorizontal: Spacing.lg, marginTop: Spacing.xl,
     borderRadius: Radius.xl, overflow: 'hidden',
-    borderWidth: 1, borderColor: 'rgba(255,205,0,0.2)',
+    borderWidth: 1, borderColor: Colors.secondary + '33',
   },
   partnerGrad: { padding: Spacing.xl },
   partnerLeft: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md, marginBottom: Spacing.md },
   partnerIconWrap: {
     width: 40, height: 40, borderRadius: 20,
-    backgroundColor: 'rgba(255,205,0,0.15)',
-    borderWidth: 1, borderColor: 'rgba(255,205,0,0.3)',
+    backgroundColor: Colors.secondary + '26',
+    borderWidth: 1, borderColor: Colors.secondary + '4D',
     alignItems: 'center', justifyContent: 'center',
   },
-  partnerTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold as any },
-  partnerSub: { fontSize: FontSize.xs, lineHeight: 16, marginTop: 2 },
+  partnerTitle: { fontSize: FontSize.md, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any },
+  partnerSub: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, lineHeight: 16, marginTop: 2 },
   partnerCta: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
-    backgroundColor: 'rgba(255,205,0,0.12)',
-    borderWidth: 1, borderColor: 'rgba(255,205,0,0.25)',
+    backgroundColor: Colors.secondary + '1F',
+    borderWidth: 1, borderColor: Colors.secondary + '40',
     borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
     alignSelf: 'flex-start',
   },
-  partnerCtaText: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold as any },
+  partnerCtaText: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any },
 
   disclaimer: {
     flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm,
-    marginHorizontal: Spacing.xl, marginTop: Spacing.xl,
+    marginHorizontal: Spacing.lg, marginTop: Spacing.xl,
     padding: Spacing.md, borderRadius: Radius.md,
   },
-  disclaimerText: { flex: 1, fontSize: FontSize.xs, lineHeight: 16 },
+  disclaimerText: { flex: 1, fontFamily: FontFamily.regular, fontSize: FontSize.xs, lineHeight: 16 },
   disclaimerLink: { textDecorationLine: 'underline' },
 });

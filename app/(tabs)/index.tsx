@@ -1,6 +1,6 @@
 /**
- * Home tab — after 2026-09-29 the Home tab now renders the new Today home.
- * The previous data-rich Home layout is preserved verbatim at /legacy-home
- * for reference and remains reachable via router.push('/legacy-home').
+ * Home tab — renders the Today home (app/today.tsx).
+ * This is the app's single home screen; the former data-rich "legacy"
+ * home was removed in the design overhaul (Dec 2026).
  */
 export { default } from '../today';

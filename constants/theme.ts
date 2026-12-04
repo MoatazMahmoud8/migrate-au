@@ -88,6 +88,7 @@ export const Radius = {
 };
 
 export const FontSize = {
+  caption: 10,
   xs: 11,
   sm: 13,
   md: 15,
@@ -97,6 +98,82 @@ export const FontSize = {
   xxxl: 30,
   display: 38,
 };
+
+/**
+ * Inter family names as registered by @expo-google-fonts/inter.
+ * Loaded once in app/_layout.tsx (splash-gated, system-font fallback).
+ * Pair each fontFamily with the matching FontWeight token — on Android a
+ * named weight file renders correctly only when the family itself encodes
+ * the weight, so styles should set fontFamily rather than rely on
+ * fontWeight alone.
+ */
+export const FontFamily = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semiBold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+  extraBold: 'Inter_800ExtraBold',
+};
+
+/**
+ * Categorical palette — data-driven accent colours (per test, visa,
+ * authority category, notification category…). These are intentionally
+ * theme-independent: they identify a category, not a surface, so the same
+ * hue is used in light and dark mode. Screens must reference these tokens
+ * instead of hard-coding hex literals in data tables or styles.
+ */
+export const CategoryColors = {
+  blue: '#4F8EF7',
+  cyan: '#00C2FF',
+  teal: '#0096CC',
+  purple: '#A78BFA',
+  purpleDark: '#7C3AED',
+  pink: '#FF6B8A',
+  pinkLight: '#F472B6',
+  orange: '#FF7043',
+  orangeLight: '#FB923C',
+  green: '#00D68F',
+  emerald: '#34D399',
+  blueLight: '#60A5FA',
+  gold: '#D4A600',
+  goldBright: '#FFCD00',
+  amber: '#FFB800',
+  amberLight: '#FBBF24',
+  grey: '#6B7280',
+  slate: '#94A3B8',
+  /** "Official source" badge pair (light-green chip on either theme). */
+  officialBg: '#DCFCE7',
+  officialText: '#15803D',
+};
+
+/** Fixed dark gradients used on hero/header cards in both themes. */
+export const Gradients = {
+  header: ['#001A3D', '#001224'] as const,
+  profileHeader: ['#001224', '#0D1F38'] as const,
+  partner: ['#0A1A2E', '#0D2240'] as const,
+  premium: ['#0A3D1F', '#0D5C2E'] as const,
+  avatar: ['#FFCD00', '#FFB800'] as const,
+};
+
+/** Translucent overlays for content sitting on dark hero surfaces. */
+export const OnDark = {
+  textMuted: 'rgba(255,255,255,0.65)',
+  icon: 'rgba(255,255,255,0.72)',
+  textSub: 'rgba(255,255,255,0.75)',
+  textStrong: 'rgba(255,255,255,0.82)',
+  fill: 'rgba(255,255,255,0.12)',
+  fillSoft: 'rgba(255,255,255,0.08)',
+  border: 'rgba(255,255,255,0.2)',
+};
+
+/** Modal scrims (theme-independent). */
+export const Scrim = {
+  standard: 'rgba(0,0,0,0.6)',
+  strong: 'rgba(0,0,0,0.65)',
+};
+
+/** Minimum touch target (dp) — Apple HIG / Material accessibility floor. */
+export const MinTouch = 44;
 
 export const FontWeight = {
   regular: '400' as const,

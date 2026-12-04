@@ -20,14 +20,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 export type KnownFlag =
-  | 'newNavigation'
   | 'todayScreen'
   | 'referralLoop'
   | 'weeklyDigestOptIn'
   | 'shareablePointsCard';
 
 export const DEFAULT_FLAGS: Record<KnownFlag, boolean> = {
-  newNavigation: false,
   todayScreen: false,
   referralLoop: false,
   weeklyDigestOptIn: false,

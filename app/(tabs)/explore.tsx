@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../constants/theme';
+import { Colors, Spacing, Radius, FontSize, FontWeight, CategoryColors, FontFamily } from '../../constants/theme';
 import { useColors } from '../../constants/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,17 +23,13 @@ const TOOLS = [
     desc: 'Estimate your SkillSelect score',
     route: '/(tabs)/calculator',
     color: Colors.accent,
-    bg: 'rgba(0,194,255,0.12)',
-    border: 'rgba(0,194,255,0.25)',
   },
   {
     icon: 'briefcase-outline' as const,
     label: 'Occupations',
     desc: 'MLTSSL, STSOL & ROL lists',
     route: '/occupations',
-    color: '#A78BFA',
-    bg: 'rgba(167,139,250,0.12)',
-    border: 'rgba(167,139,250,0.25)',
+    color: CategoryColors.purple,
   },
   {
     icon: 'map-outline' as const,
@@ -41,8 +37,6 @@ const TOOLS = [
     desc: 'Compare nomination criteria',
     route: '/(tabs)/states',
     color: Colors.success,
-    bg: 'rgba(0,214,143,0.12)',
-    border: 'rgba(0,214,143,0.25)',
   },
   {
     icon: 'trophy-outline' as const,
@@ -50,44 +44,34 @@ const TOOLS = [
     desc: 'SkillSelect round history',
     route: '/(tabs)/rounds',
     color: Colors.secondary,
-    bg: 'rgba(255,205,0,0.12)',
-    border: 'rgba(255,205,0,0.25)',
   },
   {
     icon: 'book-outline' as const,
     label: 'English Tests',
     desc: 'IELTS, PTE & TOEFL guides',
     route: '/(tabs)/english-tests',
-    color: '#34D399',
-    bg: 'rgba(52,211,153,0.12)',
-    border: 'rgba(52,211,153,0.25)',
+    color: CategoryColors.emerald,
   },
   {
     icon: 'ribbon-outline' as const,
     label: 'Skill Assessment',
     desc: 'Find your assessing body',
     route: '/(tabs)/skill-assessment',
-    color: '#F472B6',
-    bg: 'rgba(244,114,182,0.12)',
-    border: 'rgba(244,114,182,0.25)',
+    color: CategoryColors.pinkLight,
   },
   {
     icon: 'earth-outline' as const,
     label: 'Visa Pathways',
     desc: 'Browse all visa subclasses',
     route: '/visas',
-    color: '#60A5FA',
-    bg: 'rgba(96,165,250,0.12)',
-    border: 'rgba(96,165,250,0.25)',
+    color: CategoryColors.blueLight,
   },
   {
     icon: 'time-outline' as const,
     label: 'Processing Times',
     desc: 'Current DHA processing times',
     route: '/processing-times',
-    color: '#FB923C',
-    bg: 'rgba(251,146,60,0.12)',
-    border: 'rgba(251,146,60,0.25)',
+    color: CategoryColors.orangeLight,
   },
 ] as const;
 
@@ -113,11 +97,11 @@ export default function ExploreScreen() {
         {TOOLS.map((tool) => (
           <TouchableOpacity
             key={tool.route}
-            style={[styles.card, { backgroundColor: Colors.surface, borderColor: tool.border }]}
+            style={[styles.card, { backgroundColor: Colors.surface, borderColor: tool.color + '40' }]}
             onPress={() => router.push(tool.route as any)}
             activeOpacity={0.75}
           >
-            <View style={[styles.cardIcon, { backgroundColor: tool.bg }]}>
+            <View style={[styles.cardIcon, { backgroundColor: tool.color + '1F' }]}>
               <Ionicons name={tool.icon} size={26} color={tool.color} />
             </View>
             <Text
@@ -146,11 +130,11 @@ const styles = StyleSheet.create({
   header: { marginBottom: Spacing.xl },
   headerTitle: {
     fontSize: FontSize.display,
-    fontWeight: FontWeight.extraBold,
+    fontFamily: FontFamily.extraBold, fontWeight: FontWeight.extraBold,
     letterSpacing: -0.5,
   },
   headerSub: {
-    fontSize: FontSize.md,
+    fontFamily: FontFamily.regular, fontSize: FontSize.md,
     marginTop: Spacing.xs,
   },
 
@@ -178,11 +162,11 @@ const styles = StyleSheet.create({
   cardLabel: {
     width: '100%',
     fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
+    fontFamily: FontFamily.bold, fontWeight: FontWeight.bold,
     lineHeight: 20,
   },
   cardDesc: {
-    fontSize: FontSize.xs,
+    fontFamily: FontFamily.regular, fontSize: FontSize.xs,
     lineHeight: 16,
   },
   cardArrow: {

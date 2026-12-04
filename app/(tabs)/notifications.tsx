@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../constants/theme';
+import { Colors, Spacing, Radius, FontSize, FontWeight, CategoryColors, OnDark, MinTouch, FontFamily } from '../../constants/theme';
 import { useColors } from '../../constants/ThemeContext';
 import {
   subscribeToFeed,
@@ -44,7 +44,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   'News':                   Colors.info,           // Cyan
   'Government Update':      Colors.primary,        // Dark Blue
   'Processing Time':        Colors.success,        // Green
-  'State Nomination':       '#FB923C',             // Orange
+  'State Nomination':       CategoryColors.orangeLight, // Orange
   'ANZSCO Occupation List': Colors.success,        // Green
   'ANZSCO Classification':  Colors.success,        // Green
   'Points Test':            Colors.accentPurple,   // Purple
@@ -410,7 +410,7 @@ export default function NotificationsScreen() {
       </View>
 
       {loading ? (
-        <View style={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: 10 }}>
+        <View style={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.md }}>
           {[0, 1, 2, 3].map((i) => (
             <View key={i} style={styles.skeletonCard}>
               <View style={styles.skeletonBar} />
@@ -485,11 +485,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
-    gap: 10,
+    gap: Spacing.md,
   },
   heading: {
     fontSize: FontSize.xxl,
-    fontWeight: FontWeight.bold as any,
+    fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any,
   },
   badge: {
     borderRadius: 12,
@@ -500,13 +500,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   badgeText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: FontSize.xs,
+    fontFamily: FontFamily.bold, fontWeight: FontWeight.bold,
   },
   list: {
     paddingHorizontal: Spacing.md,
     paddingBottom: 100,
-    gap: 10,
+    gap: Spacing.md,
   },
   card: {
     flexDirection: 'row',
@@ -514,12 +514,12 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     overflow: 'hidden',
-    gap: 12,
-    paddingRight: 12,
-    paddingVertical: 12,
+    gap: Spacing.md,
+    paddingRight: Spacing.md,
+    paddingVertical: Spacing.md,
   },
   cardUnread: {
-    borderColor: 'rgba(0,194,255,0.25)',
+    borderColor: Colors.accent + '40',
   },
   accentBar: {
     width: 3,
@@ -536,6 +536,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    minWidth: 0,
     gap: 3,
     overflow: 'hidden',
   },
@@ -548,32 +549,28 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   category: {
-    fontSize: 9,
-    fontWeight: '600',
+    fontSize: FontSize.caption,
+    fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold,
     textTransform: 'uppercase',
     letterSpacing: 0.4,
-    color: '#8DB4E2',
     marginBottom: 4,
     flexShrink: 1,
   },
   time: {
-    fontSize: 11,
-    color: '#8DB4E2',
+    fontFamily: FontFamily.regular, fontSize: FontSize.xs,
     flexShrink: 0,
   },
   title: {
     fontSize: FontSize.sm,
-    fontWeight: FontWeight.bold as any,
+    fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any,
     lineHeight: 18,
   },
   body: {
-    fontSize: 12,
-    color: '#A8BDD8',
+    fontFamily: FontFamily.regular, fontSize: FontSize.xs,
     lineHeight: 16,
   },
   source: {
-    fontSize: 10,
-    color: '#8DB4E2',
+    fontFamily: FontFamily.regular, fontSize: FontSize.caption,
     marginTop: 6,
     fontStyle: 'italic',
   },
@@ -586,25 +583,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 80,
     paddingHorizontal: Spacing.xl,
-    gap: 12,
+    gap: Spacing.md,
   },
   emptyIconBadge: {
     width: 88,
     height: 88,
     borderRadius: 44,
-    backgroundColor: 'rgba(0, 122, 255, 0.10)',
+    backgroundColor: Colors.accent + '1A',
     borderWidth: 1,
-    borderColor: 'rgba(0, 122, 255, 0.25)',
+    borderColor: Colors.accent + '40',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
   emptyText: {
     fontSize: FontSize.lg,
-    fontWeight: FontWeight.semiBold as any,
+    fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any,
   },
   emptySubtext: {
-    fontSize: FontSize.sm,
+    fontFamily: FontFamily.regular, fontSize: FontSize.sm,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -627,19 +624,20 @@ const styles = StyleSheet.create({
     zIndex: 11,
   },
   pill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    minHeight: MinTouch,
     borderRadius: Radius.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pillActive: {
-    backgroundColor: 'rgba(255,205,0,0.15)',
+    backgroundColor: Colors.secondary + '26',
   },
   pillText: {
     fontSize: FontSize.xs,
-    fontWeight: '600',
+    fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold,
   },
   pillTextActive: {
   },
@@ -652,7 +650,7 @@ const styles = StyleSheet.create({
   },
   skeletonBar: {
     width: 4,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: OnDark.fillSoft,
   },
   skeletonContent: {
     flex: 1,
@@ -661,7 +659,7 @@ const styles = StyleSheet.create({
   skeletonLine: {
     height: 10,
     borderRadius: 5,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: OnDark.fillSoft,
   },
   errorItem: {
     padding: Spacing.md,
@@ -673,6 +671,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: FontSize.sm,
-    fontWeight: FontWeight.medium,
+    fontFamily: FontFamily.medium, fontWeight: FontWeight.medium,
   },
 });

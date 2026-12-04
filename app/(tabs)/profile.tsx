@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getProfile, saveProfile } from '../../utils/storage';
 import { UserProfile, JourneyEntry, JourneyStageKey, JourneyVisaType } from '../../constants/types';
-import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../constants/theme';
+import { Colors, Spacing, Radius, FontSize, FontWeight, CategoryColors, Gradients, OnDark, Scrim, MinTouch, FontFamily } from '../../constants/theme';
 import { useColors, useTheme } from '../../constants/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -53,10 +53,10 @@ const VISA_TYPES: JourneyVisaType[] = ['189', '190', '491', '186', '482', '408',
 const STATE_OPTS = ['Federal', 'NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 
 const VISA_COLORS: Record<string, string> = {
-  '189': '#00C2FF', '190': '#00D68F', '491': '#FFB800',
-  '186': '#FF6B8A', '482': '#A78BFA', '408': '#FF7043', 'Other': '#94A3B8',
+  '189': CategoryColors.cyan, '190': CategoryColors.green, '491': CategoryColors.amber,
+  '186': CategoryColors.pink, '482': CategoryColors.purple, '408': CategoryColors.orange, 'Other': CategoryColors.slate,
 };
-function visaColor(v: string) { return VISA_COLORS[v] ?? '#94A3B8'; }
+function visaColor(v: string) { return VISA_COLORS[v] ?? CategoryColors.slate; }
 
 function getAppVersionLabel(): string {
   const nativeVersion = Constants.nativeApplicationVersion;
@@ -510,14 +510,14 @@ export default function ProfileScreen() {
     >
       {/* Header with avatar */}
       <LinearGradient
-        colors={[Colors.primaryDark, '#0D1F38']}
+        colors={Gradients.profileHeader}
         style={[styles.header, { paddingTop: insets.top + 60 }]}
       >
         {/* Decorative orb */}
         <View style={styles.headerOrb} />
 
         <TouchableOpacity style={styles.avatarWrap} onPress={handleAvatarTap} activeOpacity={0.8}>
-          <LinearGradient colors={[Colors.secondary, '#FFB800']} style={styles.avatar}>
+          <LinearGradient colors={[Colors.secondary, CategoryColors.amber]} style={styles.avatar}>
             <Text style={[styles.avatarText, { color: Colors.primaryDark }]}>{initials}</Text>
           </LinearGradient>
           {profile.isPremium && (
@@ -530,11 +530,11 @@ export default function ProfileScreen() {
         {editingName ? (
           <View style={styles.nameEditRow}>
             <TextInput
-              style={[styles.nameInput, { color: Colors.white, borderBottomColor: 'rgba(255,255,255,0.65)' }]}
+              style={[styles.nameInput, { color: Colors.white, borderBottomColor: OnDark.textMuted }]}
               value={nameInput}
               onChangeText={setNameInput}
               placeholder="Your name"
-              placeholderTextColor="rgba(255,255,255,0.65)"
+              placeholderTextColor={OnDark.textMuted}
               autoFocus
               returnKeyType="done"
               onSubmitEditing={saveName}
@@ -549,7 +549,7 @@ export default function ProfileScreen() {
             style={styles.nameRow}
           >
             <Text style={[styles.profileName, { color: Colors.white }]}>{profile.name || 'Tap to set your name'}</Text>
-            <Ionicons name="pencil" size={14} color="rgba(255,255,255,0.72)" />
+            <Ionicons name="pencil" size={14} color={OnDark.icon} />
           </TouchableOpacity>
         )}
 
@@ -567,7 +567,7 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             : <>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
-                  <Ionicons name="person-outline" size={12} color="rgba(255,255,255,0.82)" />
+                  <Ionicons name="person-outline" size={12} color={OnDark.textStrong} />
                   <Text style={[styles.planText, { color: Colors.white }]}>Free Plan</Text>
                 </View>
                 <TouchableOpacity
@@ -666,8 +666,8 @@ export default function ProfileScreen() {
                             isCurrent   && { backgroundColor: color,          borderColor: color },
                           ]}>
                             {isCompleted
-                              ? <Ionicons name="checkmark" size={10} color="#fff" />
-                              : <Text style={[jStyles.stageDotNum, isCurrent && { color: '#fff' }]}>{idx + 1}</Text>
+                              ? <Ionicons name="checkmark" size={10} color={Colors.white} />
+                              : <Text style={[jStyles.stageDotNum, isCurrent && { color: Colors.white }]}>{idx + 1}</Text>
                             }
                           </View>
                           {idx < JOURNEY_STAGES.length - 1 && (
@@ -685,7 +685,7 @@ export default function ProfileScreen() {
                             <Text style={[
                               jStyles.stageName,
                               isCompleted && { color: Colors.success },
-                              isCurrent   && { color, fontWeight: FontWeight.bold },
+                              isCurrent   && { color, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
                             ]}>{stage.label}</Text>
                             {isCurrent && (
                               <View style={[jStyles.currentBadge, { backgroundColor: `${color}22`, borderColor: color }]}>
@@ -774,14 +774,14 @@ export default function ProfileScreen() {
       {profile.isPremium ? (
         <View style={styles.section}>
           <LinearGradient
-            colors={['#0A3D1F', '#0D5C2E']}
+            colors={Gradients.premium}
             style={styles.premiumCard}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
           >
             <View style={styles.premiumGlow} />
             <View style={styles.premiumLeft}>
-              <View style={[styles.premiumIcon, { backgroundColor: 'rgba(0,214,143,0.2)' }]}>
+              <View style={[styles.premiumIcon, { backgroundColor: CategoryColors.green + '33' }]}>
                 <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
               </View>
               <View style={{ flex: 1 }}>
@@ -789,7 +789,7 @@ export default function ProfileScreen() {
                 {renewalDays !== null ? (
                   <Text style={[
                     styles.premiumSub,
-                    renewalStatus === 'expiring_soon' && { color: '#FBBF24' },
+                    renewalStatus === 'expiring_soon' && { color: CategoryColors.amberLight },
                   ]}>
                     {renewalStatus === 'expiring_soon'
                       ? `⚠️ Expires in ${renewalDays} day${renewalDays === 1 ? '' : 's'}`
@@ -993,7 +993,7 @@ export default function ProfileScreen() {
             showArrow
             last
           />
-          <Text style={{ paddingHorizontal: 16, paddingBottom: 12, fontSize: 11, color: Colors.textMuted }}>
+          <Text style={{ paddingHorizontal: 16, paddingBottom: 12, fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: Colors.textMuted }}>
             Tap to copy full ID for support
           </Text>
         </View>
@@ -1143,7 +1143,7 @@ export default function ProfileScreen() {
         animationType="slide"
         onRequestClose={() => setShowAddJourney(false)}
       >
-        <View style={[jStyles.modalBackdrop, { backgroundColor: 'rgba(0,0,0,0.6)' }]}>
+        <View style={[jStyles.modalBackdrop, { backgroundColor: Scrim.standard }]}>
           <View style={[jStyles.modalSheet, { backgroundColor: Colors.surface, paddingBottom: insets.bottom + 24 }]}>
             <View style={[jStyles.modalHandle, { backgroundColor: Colors.border }]} />
             <Text style={[jStyles.modalTitle, {color: Colors.textPrimary}]}>New Visa Journey</Text>
@@ -1342,7 +1342,7 @@ export default function ProfileScreen() {
         animationType="slide"
         onRequestClose={() => setShowFeedback(false)}
       >
-        <View style={[feedbackStyles.backdrop, { backgroundColor: 'rgba(0,0,0,0.6)' }]}>
+        <View style={[feedbackStyles.backdrop, { backgroundColor: Scrim.standard }]}>
           <View style={[feedbackStyles.sheet, { backgroundColor: Colors.surface, paddingBottom: insets.bottom + 24 }]}>
             <View style={[feedbackStyles.handle, { backgroundColor: Colors.border }]} />
             <Text style={[feedbackStyles.title, {color: Colors.textPrimary}]}>Get in Touch</Text>
@@ -1466,22 +1466,22 @@ const rowStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { flex: 1, minWidth: 0, fontSize: FontSize.md },
+  label: { flex: 1, minWidth: 0, fontFamily: FontFamily.regular, fontSize: FontSize.md },
   labelMuted: { },
   right: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexShrink: 1, minWidth: 0, justifyContent: 'flex-end' },
-  value: { fontSize: FontSize.sm, flexShrink: 1, minWidth: 0, textAlign: 'right' },
+  value: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, flexShrink: 1, minWidth: 0, textAlign: 'right' },
   badge: {
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 2,
   },
-  badgeText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  badgeText: { fontSize: FontSize.xs, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
 });
 
 const feedbackStyles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: Scrim.standard,
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -1498,11 +1498,11 @@ const feedbackStyles = StyleSheet.create({
   },
   title: {
     fontSize: FontSize.lg,
-    fontWeight: FontWeight.bold,
+    fontFamily: FontFamily.bold, fontWeight: FontWeight.bold,
     marginBottom: 4,
   },
   subtitle: {
-    fontSize: FontSize.sm,
+    fontFamily: FontFamily.regular, fontSize: FontSize.sm,
     marginBottom: Spacing.lg,
   },
   option: {
@@ -1521,16 +1521,16 @@ const feedbackStyles = StyleSheet.create({
   },
   optionLabel: {
     fontSize: FontSize.md,
-    fontWeight: FontWeight.semiBold,
+    fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold,
   },
-  optionDesc: { fontSize: FontSize.xs, marginTop: 2 },
+  optionDesc: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 2 },
   cancelBtn: {
     marginTop: Spacing.lg,
     paddingVertical: 14,
     borderRadius: Radius.md,
     alignItems: 'center',
   },
-  cancelText: { fontSize: FontSize.md, fontWeight: FontWeight.semiBold },
+  cancelText: { fontSize: FontSize.md, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
 });
 
 const jStyles = StyleSheet.create({
@@ -1544,20 +1544,20 @@ const jStyles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: Radius.full,
     paddingHorizontal: Spacing.md, paddingVertical: 5,
   },
-  addBtnText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  addBtnText: { fontSize: FontSize.xs, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
   exportBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: Radius.full,
     paddingHorizontal: Spacing.md, paddingVertical: 5,
     borderWidth: 1,
   },
-  exportBtnText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
+  exportBtnText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
 
   emptyCard: { borderRadius: Radius.xl,
     padding: Spacing.xl, borderWidth: 1,
     alignItems: 'center', gap: Spacing.sm,
   },
-  emptyTitle: { fontSize: FontSize.md, fontWeight: FontWeight.semiBold },
-  emptyDesc:  { fontSize: FontSize.sm, textAlign: 'center', lineHeight: 18 },
+  emptyTitle: { fontSize: FontSize.md, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+  emptyDesc:  { fontFamily: FontFamily.regular, fontSize: FontSize.sm, textAlign: 'center', lineHeight: 18 },
 
   entryCard: { borderRadius: Radius.xl,
     borderWidth: 1, marginBottom: Spacing.sm, overflow: 'hidden',
@@ -1570,14 +1570,14 @@ const jStyles = StyleSheet.create({
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.full,
     borderWidth: 1,
   },
-  visaBadgeText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  visaBadgeText: { fontSize: FontSize.xs, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
   stateBadge: {
     paddingHorizontal: 7, paddingVertical: 3, borderRadius: Radius.full,
     borderWidth: 1,
   },
-  stateBadgeText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
-  entryAnzsco: { fontSize: 10 },
-  entryStage: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold },
+  stateBadgeText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+  entryAnzsco: { fontFamily: FontFamily.regular, fontSize: FontSize.caption },
+  entryStage: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
 
   stageList: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.md },
 
@@ -1587,28 +1587,28 @@ const jStyles = StyleSheet.create({
     width: 24, height: 24, borderRadius: 12, borderWidth: 2,
     alignItems: 'center', justifyContent: 'center', zIndex: 1,
   },
-  stageDotNum: { fontSize: 9, fontWeight: '700' as const },
+  stageDotNum: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, fontWeight: '700' as const },
   stageLine: { width: 2, flex: 1, marginTop: 1, marginBottom: 1 },
 
   stageInfo: { flex: 1, paddingLeft: Spacing.sm, paddingBottom: Spacing.md },
   stageNameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs, flexWrap: 'wrap' },
-  stageName: { fontSize: FontSize.sm },
+  stageName: { fontFamily: FontFamily.regular, fontSize: FontSize.sm },
   currentBadge: {
     borderRadius: Radius.full, borderWidth: 1,
     paddingHorizontal: 6, paddingVertical: 1,
   },
-  currentBadgeText: { fontSize: 9, fontWeight: FontWeight.bold },
+  currentBadgeText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
   datePill: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3, flexWrap: 'wrap' },
-  datePillText: { fontSize: FontSize.xs },
+  datePillText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs },
   gapPill: {
     backgroundColor: `${Colors.warning}22`, borderRadius: Radius.full,
     paddingHorizontal: 6, paddingVertical: 1, borderWidth: 1, borderColor: `${Colors.warning}55`,
   },
-  gapText: { fontSize: 9, fontWeight: FontWeight.bold },
-  addDateText: { fontSize: FontSize.xs, marginTop: 3 },
+  gapText: { fontSize: FontSize.caption, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
+  addDateText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 3 },
 
   /* Modals */
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
+  modalBackdrop: { flex: 1, backgroundColor: Scrim.strong, justifyContent: 'flex-end' },
   modalSheet: { borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl,
     paddingHorizontal: Spacing.lg, paddingTop: Spacing.md,
   },
@@ -1616,17 +1616,17 @@ const jStyles = StyleSheet.create({
     width: 36, height: 4, borderRadius: 2,
     alignSelf: 'center', marginBottom: Spacing.lg,
   },
-  modalTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
-  modalSub: { fontSize: FontSize.sm, marginTop: 4, marginBottom: Spacing.lg },
-  fieldLabel: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: Spacing.sm },
-  fieldOptional: { fontSize: FontSize.xs, fontWeight: FontWeight.regular ?? '400', textTransform: 'none' },
+  modalTitle: { fontSize: FontSize.lg, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
+  modalSub: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, marginTop: 4, marginBottom: Spacing.lg },
+  fieldLabel: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: Spacing.sm },
+  fieldOptional: { fontSize: FontSize.xs, fontFamily: FontFamily.regular, fontWeight: FontWeight.regular ?? '400', textTransform: 'none' },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: Spacing.lg },
   pill: {
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.full, borderWidth: 1,
   },
-  pillText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
+  pillText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
   textInput: { borderRadius: Radius.md, padding: Spacing.md,
-    fontSize: FontSize.md, borderWidth: 1,
+    fontFamily: FontFamily.regular, fontSize: FontSize.md, borderWidth: 1,
     marginBottom: Spacing.lg,
   },
   selectedOcc: {
@@ -1634,8 +1634,8 @@ const jStyles = StyleSheet.create({
     borderRadius: Radius.md, borderWidth: 1,
     padding: Spacing.md, marginBottom: Spacing.lg,
   },
-  selectedOccName: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold },
-  selectedOccCode: { fontSize: FontSize.xs, marginTop: 2 },
+  selectedOccName: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+  selectedOccCode: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 2 },
   occResultsBox: {
     borderRadius: Radius.md, borderWidth: 1,
     marginTop: -Spacing.md, marginBottom: Spacing.lg,
@@ -1646,20 +1646,20 @@ const jStyles = StyleSheet.create({
     paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
     borderBottomWidth: 1,
   },
-  occResultCode: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold, width: 56 },
-  occResultName: { fontSize: FontSize.sm, flex: 1 },
+  occResultCode: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, width: 56 },
+  occResultName: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, flex: 1 },
   saveBtn: { borderRadius: Radius.md,
     paddingVertical: 13, alignItems: 'center', justifyContent: 'center',
     marginBottom: Spacing.sm,
   },
-  saveBtnText: { fontWeight: FontWeight.bold, fontSize: FontSize.md },
+  saveBtnText: { fontFamily: FontFamily.bold, fontWeight: FontWeight.bold, fontSize: FontSize.md },
   cancelBtn: { borderRadius: Radius.md,
     paddingVertical: 12, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, marginTop: Spacing.xs,
   },
-  cancelBtnText: { fontWeight: FontWeight.semiBold, fontSize: FontSize.md },
+  cancelBtnText: { fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, fontSize: FontSize.md },
 
-  dateBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', paddingHorizontal: Spacing.xl },
+  dateBackdrop: { flex: 1, backgroundColor: Scrim.strong, justifyContent: 'center', paddingHorizontal: Spacing.xl },
   dateSheet: { borderRadius: Radius.xl, padding: Spacing.xl,
     borderWidth: 1,
   },
@@ -1670,8 +1670,8 @@ const jStyles = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-around', paddingVertical: Spacing.lg,
     borderBottomWidth: 1, marginBottom: Spacing.lg,
   },
-  bracketLabel: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold, marginBottom: 4 },
-  bracketValue: { fontSize: FontSize.lg, fontWeight: FontWeight.bold },
+  bracketLabel: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, marginBottom: 4 },
+  bracketValue: { fontSize: FontSize.lg, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
   bracketAlert: {
     backgroundColor: `${Colors.secondary}18`,
     borderLeftWidth: 3,
@@ -1680,17 +1680,17 @@ const jStyles = StyleSheet.create({
     borderRadius: Radius.md,
     marginBottom: Spacing.lg,
   },
-  bracketAlertText: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold },
+  bracketAlertText: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
   editBirthDateBtn: {
     paddingVertical: Spacing.sm,
     alignItems: 'center',
   },
-  editBirthDateText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
+  editBirthDateText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
   addBirthDateBtn: {
     flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
     paddingVertical: Spacing.lg, justifyContent: 'center',
   },
-  addBirthDateText: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold },
+  addBirthDateText: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
 });
 
 const styles = StyleSheet.create({
@@ -1719,18 +1719,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: FontSize.xxl, fontWeight: FontWeight.extraBold },
+  avatarText: { fontSize: FontSize.xxl, fontFamily: FontFamily.extraBold, fontWeight: FontWeight.extraBold },
   manageBillingBtn: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: OnDark.fill,
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    minHeight: MinTouch,
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: OnDark.border,
   },
   manageBillingText: {
     fontSize: FontSize.sm,
-    fontWeight: FontWeight.semiBold,
+    fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold,
   },
   premiumBadgeSmall: {
     position: 'absolute',
@@ -1741,50 +1743,54 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFD700',
+    backgroundColor: Colors.secondary,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: Colors.white,
   },
 
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: Spacing.sm },
-  profileName: { fontSize: FontSize.xl, fontWeight: FontWeight.bold },
+  profileName: { fontSize: FontSize.xl, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
   nameEditRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: Spacing.sm },
   nameInput: {
     fontSize: FontSize.xl,
-    fontWeight: FontWeight.bold,
+    fontFamily: FontFamily.bold, fontWeight: FontWeight.bold,
     borderBottomWidth: 2,
     minWidth: 160,
     paddingBottom: 2,
   },
   saveBtn: {
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    minHeight: MinTouch,
+    justifyContent: 'center',
     borderRadius: Radius.full,
   },
-  saveBtnText: { fontWeight: FontWeight.bold, fontSize: FontSize.sm },
+  saveBtnText: { fontFamily: FontFamily.bold, fontWeight: FontWeight.bold, fontSize: FontSize.sm },
 
   planBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: Colors.glass,
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: Colors.glassStrong,
   },
-  planText: { fontSize: FontSize.sm, fontWeight: FontWeight.semiBold },
+  planText: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
   subscribeNowBtn: {
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    minHeight: MinTouch,
+    justifyContent: 'center',
     borderRadius: Radius.full,
     marginTop: Spacing.xs,
   },
-  subscribeNowText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  subscribeNowText: { fontSize: FontSize.xs, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
 
   section: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.xl },
-  sectionLabel: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold, letterSpacing: 1, textTransform: 'uppercase', marginBottom: Spacing.sm },
+  sectionLabel: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, letterSpacing: 1, textTransform: 'uppercase', marginBottom: Spacing.sm },
 
   card: {
     borderRadius: Radius.xl,
@@ -1810,11 +1816,11 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: FontSize.sm,
-    fontWeight: FontWeight.semiBold,
+    fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold,
     marginBottom: 2,
   },
   settingValue: {
-    fontSize: FontSize.xs,
+    fontFamily: FontFamily.regular, fontSize: FontSize.xs,
   },
 
   // Premium card
@@ -1830,7 +1836,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: 'rgba(167,139,250,0.2)',
+    backgroundColor: CategoryColors.purple + '33',
     top: -40,
     right: -20,
   },
@@ -1839,19 +1845,19 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(255,205,0,0.15)',
+    backgroundColor: Colors.secondary + '26',
     borderWidth: 1,
-    borderColor: 'rgba(255,205,0,0.3)',
+    borderColor: Colors.secondary + '4D',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  premiumTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  premiumSub: { fontSize: FontSize.sm, marginTop: 2, maxWidth: 200 },
+  premiumTitle: { fontSize: FontSize.md, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
+  premiumSub: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, marginTop: 2, maxWidth: 200 },
   premiumArrow: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: OnDark.fillSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1866,7 +1872,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
   },
-  disclaimerText: { flex: 1, fontSize: FontSize.xs, lineHeight: 16 },
+  disclaimerText: { flex: 1, fontFamily: FontFamily.regular, fontSize: FontSize.xs, lineHeight: 16 },
   disclaimerLink: { textDecorationLine: 'underline' },
 
   /* Journey NEW styles */

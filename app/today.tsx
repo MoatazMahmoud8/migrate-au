@@ -34,7 +34,7 @@ import { calculatePoints } from '../utils/pointsCalculator';
 import { PointsInput } from '../constants/types';
 
 import { useColors } from '../constants/ThemeContext';
-import { Spacing, Radius, FontSize, FontWeight } from '../constants/theme';
+import { Spacing, Radius, FontSize, FontWeight, CategoryColors, OnDark, FontFamily } from '../constants/theme';
 import { getProfile } from '../utils/storage';
 import { UserProfile } from '../constants/types';
 import { tickStreak } from '../utils/streak';
@@ -229,8 +229,8 @@ function ProgressRing({ value, size = 84, stroke = 8, colorFilled, colorTrack, l
         }}
       />
       <View style={{ alignItems: 'center' }}>
-        <Text style={{ fontSize: FontSize.lg, fontWeight: FontWeight.bold }}>{label}</Text>
-        {sub ? <Text style={{ fontSize: FontSize.xs, opacity: 0.7 }}>{sub}</Text> : null}
+        <Text style={{ fontSize: FontSize.lg, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold }}>{label}</Text>
+        {sub ? <Text style={{ fontFamily: FontFamily.regular, fontSize: FontSize.xs, opacity: 0.7 }}>{sub}</Text> : null}
       </View>
     </View>
   );
@@ -675,7 +675,7 @@ function QuickTile({
       accessibilityLabel={label}
     >
       <Ionicons name={icon} size={22} color={Colors.accent} />
-      <Text style={{ marginTop: 6, color: Colors.textPrimary, fontSize: FontSize.sm, fontWeight: FontWeight.semiBold }}>
+      <Text style={{ marginTop: 6, color: Colors.textPrimary, fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold }}>
         {label}
       </Text>
     </TouchableOpacity>
@@ -693,18 +693,18 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
       flexDirection: 'row',
       alignItems: 'center',
     },
-    greetingHi: { color: '#FFFFFF', fontSize: FontSize.xl, fontWeight: FontWeight.bold },
-    greetingSub: { color: 'rgba(255,255,255,0.75)', fontSize: FontSize.sm, marginTop: 4 },
+    greetingHi: { color: Colors.white, fontSize: FontSize.xl, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
+    greetingSub: { color: OnDark.textSub, fontFamily: FontFamily.regular, fontSize: FontSize.sm, marginTop: 4 },
     streakPill: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      backgroundColor: 'rgba(255,255,255,0.12)',
+      backgroundColor: OnDark.fill,
       paddingHorizontal: Spacing.md,
       paddingVertical: 6,
       borderRadius: Radius.full,
     },
-    streakText: { color: '#FFFFFF', fontSize: FontSize.sm, fontWeight: FontWeight.semiBold },
+    streakText: { color: Colors.white, fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
     section: { paddingHorizontal: Spacing.md, marginTop: Spacing.xl },
     sectionHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     sectionLabel: {
@@ -713,7 +713,7 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
       letterSpacing: 1,
       textTransform: 'uppercase',
       marginBottom: Spacing.sm,
-      fontWeight: FontWeight.semiBold,
+      fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold,
     },
     heroCard: {
       flexDirection: 'row',
@@ -733,10 +733,10 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
       justifyContent: 'center',
       marginRight: Spacing.md,
     },
-    heroTitle: { color: Colors.textPrimary, fontSize: FontSize.lg, fontWeight: FontWeight.semiBold },
-    heroHelper: { color: Colors.textSecondary, fontSize: FontSize.sm, marginTop: 2 },
+    heroTitle: { color: Colors.textPrimary, fontSize: FontSize.lg, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+    heroHelper: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.sm, marginTop: 2 },
     heroCta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: Spacing.sm },
-    heroCtaText: { color: Colors.accent, fontSize: FontSize.sm, fontWeight: FontWeight.semiBold },
+    heroCtaText: { color: Colors.accent, fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
     snapshotRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -746,9 +746,9 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
       borderRadius: Radius.lg,
       padding: Spacing.md,
     },
-    snapshotTitle: { color: Colors.textPrimary, fontSize: FontSize.md, fontWeight: FontWeight.semiBold },
-    snapshotHelper: { color: Colors.textSecondary, fontSize: FontSize.xs, marginTop: 4 },
-    link: { color: Colors.accent, fontSize: FontSize.sm, fontWeight: FontWeight.semiBold, marginTop: 6 },
+    snapshotTitle: { color: Colors.textPrimary, fontSize: FontSize.md, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+    snapshotHelper: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 4 },
+    link: { color: Colors.accent, fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, marginTop: 6 },
     skeletonCard: {
       backgroundColor: Colors.surface,
       borderColor: Colors.border,
@@ -758,7 +758,7 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    skeletonText: { color: Colors.textMuted, fontSize: FontSize.sm, marginTop: 8 },
+    skeletonText: { color: Colors.textMuted, fontFamily: FontFamily.regular, fontSize: FontSize.sm, marginTop: 8 },
     emptyCard: {
       backgroundColor: Colors.surface,
       borderColor: Colors.border,
@@ -767,8 +767,8 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
       padding: Spacing.lg,
       alignItems: 'center',
     },
-    emptyTitle: { color: Colors.textPrimary, fontSize: FontSize.md, fontWeight: FontWeight.semiBold, marginTop: 6 },
-    emptyHelper: { color: Colors.textSecondary, fontSize: FontSize.xs, textAlign: 'center', marginTop: 4 },
+    emptyTitle: { color: Colors.textPrimary, fontSize: FontSize.md, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, marginTop: 6 },
+    emptyHelper: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.xs, textAlign: 'center', marginTop: 4 },
     feedCard: {
       backgroundColor: Colors.surface,
       borderColor: Colors.border,
@@ -785,20 +785,20 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
       borderRadius: Radius.full,
       marginBottom: 6,
     },
-    feedBadgeText: { color: Colors.accent, fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
-    feedTitle: { color: Colors.textPrimary, fontSize: FontSize.md, fontWeight: FontWeight.semiBold },
-    feedBody: { color: Colors.textSecondary, fontSize: FontSize.sm, marginTop: 4 },
-    feedMeta: { color: Colors.textMuted, fontSize: FontSize.xs, marginTop: 6 },
+    feedBadgeText: { color: Colors.accent, fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+    feedTitle: { color: Colors.textPrimary, fontSize: FontSize.md, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+    feedBody: { color: Colors.textSecondary, fontFamily: FontFamily.regular, fontSize: FontSize.sm, marginTop: 4 },
+    feedMeta: { color: Colors.textMuted, fontFamily: FontFamily.regular, fontSize: FontSize.xs, marginTop: 6 },
     feedBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     officialBadge: {
       alignSelf: 'flex-start',
-      backgroundColor: '#DCFCE7',
+      backgroundColor: CategoryColors.officialBg,
       paddingHorizontal: Spacing.sm,
       paddingVertical: 2,
       borderRadius: Radius.full,
       marginBottom: 6,
     },
-    officialBadgeText: { color: '#15803D', fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
+    officialBadgeText: { color: CategoryColors.officialText, fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
     mediaBadge: {
       alignSelf: 'flex-start',
       backgroundColor: Colors.surfaceRaised,
@@ -809,10 +809,10 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
       borderRadius: Radius.full,
       marginBottom: 6,
     },
-    mediaBadgeText: { color: Colors.textMuted, fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
-    showMoreLink: { color: Colors.accent, fontSize: FontSize.xs, fontWeight: FontWeight.semiBold, marginTop: 4 },
+    mediaBadgeText: { color: Colors.textMuted, fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+    showMoreLink: { color: Colors.accent, fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, marginTop: 4 },
     bulletRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
-    bulletLabel: { color: Colors.textPrimary, fontSize: FontSize.sm, fontWeight: FontWeight.semiBold },
+    bulletLabel: { color: Colors.textPrimary, fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
     pillRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, gap: 6 },
     visaPill: {
       backgroundColor: Colors.surfaceRaised,
@@ -822,23 +822,23 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
       paddingVertical: 2,
       borderRadius: Radius.full,
     },
-    visaPillText: { color: Colors.textPrimary, fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
+    visaPillText: { color: Colors.textPrimary, fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
     feedFooterRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       marginTop: 8,
     },
-    readMoreLink: { color: Colors.accent, fontSize: FontSize.xs, fontWeight: FontWeight.semiBold },
+    readMoreLink: { color: Colors.accent, fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
     quickGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
     },
-    newsBadgeLabel: { color: Colors.textMuted, fontSize: 10, letterSpacing: 1, fontWeight: FontWeight.semiBold },
+    newsBadgeLabel: { color: Colors.textMuted, fontSize: FontSize.caption, letterSpacing: 1, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
     trustNote: {
       color: Colors.textMuted,
-      fontSize: FontSize.xs,
+      fontFamily: FontFamily.regular, fontSize: FontSize.xs,
       textAlign: 'center',
       lineHeight: 16,
     },

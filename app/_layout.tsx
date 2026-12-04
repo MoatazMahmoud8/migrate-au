@@ -6,7 +6,7 @@ import { AppState, View, Text, StyleSheet, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Colors } from '../constants/theme';
+import { Colors, LightColors, CategoryColors, FontFamily, FontSize, OnDark } from '../constants/theme';
 import { ThemeProvider as AppThemeProvider, useColors, useTheme } from '../constants/ThemeContext';
 import { useEffect, useState } from 'react';
 import { initNotifications, onReadChange, getReadIds } from '../utils/notifications';
@@ -22,8 +22,16 @@ import { maybePromptForRating } from '../utils/rateApp';
 import { initSentry, Sentry } from '../utils/sentry';
 import { initializeFirebaseWeb, subscribeToNotificationsWeb } from '../utils/firebaseWeb';
 import { subscribeToFeedPoll } from '../utils/notifications-poll';
-import { initFeatureFlags, refreshFeatureFlags, isEnabled } from '../utils/featureFlags';
+import { initFeatureFlags, refreshFeatureFlags } from '../utils/featureFlags';
 import { getAppDataManifest } from '../utils/appDataManifest';
+import { useFonts } from 'expo-font';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+} from '@expo-google-fonts/inter';
 
 // Initialize Firebase for native platforms
 // @react-native-firebase auto-initializes on app startup, but we explicitly
@@ -39,16 +47,18 @@ if (Platform.OS !== 'web') {
 
 initSentry();
 
-SplashScreen.hideAsync();
+// Keep the splash up until the Inter fonts are ready (or have failed, in
+// which case we fall back to the system font) — see RootLayout.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const StrictLightAppTheme = {
   ...DefaultTheme,
   dark: false,
   colors: {
     ...DefaultTheme.colors,
-    primary: '#002D62',
-    background: '#FFFFFF',
-    card: '#FFFFFF',
+    primary: Colors.primary,
+    background: LightColors.surface,
+    card: LightColors.surface,
     text: '#111111',
     border: '#E5E5E5',
     notification: '#EF4444',
@@ -60,11 +70,11 @@ const StrictDarkAppTheme = {
   dark: true,
   colors: {
     ...DefaultTheme.colors,
-    primary: '#FFCD00',
-    background: '#06101F',
-    card: '#0D1F38',
-    text: '#EDF2FF',
-    border: '#1E3358',
+    primary: Colors.secondary,
+    background: Colors.background,
+    card: Colors.surface,
+    text: Colors.textPrimary,
+    border: Colors.border,
     notification: '#EF4444',
   },
 };
@@ -114,7 +124,7 @@ function AriaFab({ focused }: { focused: boolean }) {
   return (
     <View style={tabStyles.fabWrap}>
       <LinearGradient
-        colors={focused ? [C.secondary, '#FFB800'] : ['#A78BFA', '#7C3AED']}
+        colors={focused ? [C.secondary, CategoryColors.amber] : [CategoryColors.purple, CategoryColors.purpleDark]}
         style={[tabStyles.fab, { borderColor: C.primaryDark }]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -128,14 +138,20 @@ function AriaFab({ focused }: { focused: boolean }) {
 function RootLayout() {
   const [unread, setUnread] = useState(0);
   const [onboardingVisible, setOnboardingVisible] = useState(false);
-  const [newNavEnabled, setNewNavEnabled] = useState(false);
+  // Load the Inter family once, app-wide. Until it resolves the splash
+  // stays up; on error we proceed with the system font as fallback.
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+  });
   useEffect(() => {
-    // Pick up the flag once init has primed the in-memory snapshot.
-    const t = setTimeout(() => {
-      setNewNavEnabled(isEnabled('newNavigation') || isEnabled('todayScreen'));
-    }, 300);
-    return () => clearTimeout(t);
-  }, []);
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded, fontError]);
 
   useEffect(() => {
     // Initialise RevenueCat for IAP
@@ -415,18 +431,19 @@ function RootLayout() {
     } catch {}
   };
 
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <AppThemeProvider>
-      <RootLayoutContent unread={unread} onboardingVisible={onboardingVisible} closeOnboarding={closeOnboarding} newNavEnabled={newNavEnabled} />
+      <RootLayoutContent unread={unread} onboardingVisible={onboardingVisible} closeOnboarding={closeOnboarding} />
     </AppThemeProvider>
   );
 }
 
-function RootLayoutContent({ unread, onboardingVisible, closeOnboarding, newNavEnabled }: {
+function RootLayoutContent({ unread, onboardingVisible, closeOnboarding }: {
   unread: number;
   onboardingVisible: boolean;
   closeOnboarding: () => void;
-  newNavEnabled: boolean;
 }) {
   const C = useColors();
   const { isDark } = useTheme();
@@ -436,16 +453,16 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding, newNavE
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: isDark ? '#FFCD00' : C.primaryDark,
+          tabBarActiveTintColor: isDark ? C.secondary : C.primaryDark,
           tabBarInactiveTintColor: C.textMuted,
           tabBarBackground: () => (
             Platform.OS === 'ios'
               ? <BlurView intensity={80} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-              : <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? C.primaryDark : '#FFFFFF' }]} />
+              : <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? C.primaryDark : C.white }]} />
           ),
           tabBarStyle: {
             position: 'absolute',
-            borderTopColor: 'rgba(255,255,255,0.08)',
+            borderTopColor: OnDark.fillSoft,
             borderTopWidth: 1,
             height: Platform.OS === 'ios' ? 88 : 70,
             paddingBottom: Platform.OS === 'ios' ? 28 : 10,
@@ -453,7 +470,8 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding, newNavE
             elevation: 0,
           },
           tabBarLabelStyle: {
-            fontSize: 10,
+            fontSize: FontSize.caption,
+            fontFamily: FontFamily.semiBold,
             fontWeight: '600',
             letterSpacing: 0.3,
             marginTop: 2,
@@ -467,6 +485,7 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding, newNavE
           headerStyle: { backgroundColor: 'transparent' },
           headerTintColor: C.textPrimary,
           headerTitleStyle: {
+            fontFamily: FontFamily.bold,
             fontWeight: '700',
             fontSize: 18,
             color: C.textPrimary,
@@ -486,8 +505,7 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding, newNavE
         <Tabs.Screen
           name="(tabs)/index"
           options={{
-            title: newNavEnabled ? 'Legacy Home' : 'Home',
-            href: (newNavEnabled ? null : undefined) as any,
+            title: 'Home',
             headerShown: false,
             tabBarIcon: ({ color, focused }) => (
               <TabIcon name={focused ? 'home' : 'home-outline'} color={color} focused={focused} />
@@ -498,7 +516,7 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding, newNavE
           name="today"
           options={{
             title: 'Today',
-            href: (newNavEnabled ? '/today' : null) as any,
+            href: null,
             headerShown: false,
             tabBarIcon: ({ color, focused }) => (
               <TabIcon name={focused ? 'sparkles' : 'sparkles-outline'} color={color} focused={focused} />
@@ -563,7 +581,6 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding, newNavE
         <Tabs.Screen name="admin"                  options={{ href: null, headerShown: false }} />
         <Tabs.Screen name="sources"                options={{ href: null, headerShown: false }} />
         <Tabs.Screen name="journey"                options={{ href: null, headerShown: false }} />
-        <Tabs.Screen name="legacy-home"            options={{ href: null, headerShown: false }} />
       </Tabs>
       <OnboardingModal visible={onboardingVisible} onClose={closeOnboarding} />
     </NavigationThemeProvider>
@@ -596,8 +613,9 @@ const tabStyles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 9,
+    fontFamily: FontFamily.extraBold,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: Colors.white,
   },
   // kept for backward compat
   iconActive: {
