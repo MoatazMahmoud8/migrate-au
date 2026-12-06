@@ -21,6 +21,7 @@ import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../constants/t
 import { useColors } from '../../constants/ThemeContext';
 import { saveDraft, approveDraft, rejectDraft, editDraft, deleteNotification, deleteDraft, getDrafts, getPublishedNotifications, getPendingContentChanges, approvePendingContentChange, rejectPendingContentChange, NOTIFICATION_CATEGORIES, validateNotification } from '../../utils/admin';
 import { tap as hapticTap, success as hapticSuccess } from '../../utils/haptics';
+import { openExternalUrl } from '../../utils/openExternalUrl';
 
 interface NotificationDraft {
   title: string;
@@ -343,7 +344,7 @@ export default function AdminDashboard() {
       setTotpSecret(secret);
       setTotpUrl(qrUrl);
       setTotpCode('');
-      await Linking.openURL(qrUrl).catch(() => {});
+      await openExternalUrl(qrUrl);
     } catch (error: any) {
       Alert.alert('2FA Setup Failed', error?.message || 'Please try again.');
     } finally {
@@ -666,7 +667,7 @@ export default function AdminDashboard() {
             <View style={[styles.totpSetup, { borderColor: Colors.border, backgroundColor: Colors.surface }]}>
               <Text style={[styles.securityValue, { color: Colors.textSecondary }]}>Add this key to your authenticator if it did not open automatically:</Text>
               <Text selectable style={[styles.secretKey, { color: Colors.textPrimary }]}>{totpSecret.secretKey}</Text>
-              <TouchableOpacity onPress={() => Linking.openURL(totpUrl)}>
+              <TouchableOpacity onPress={() => void openExternalUrl(totpUrl)}>
                 <Text style={[styles.openAuthenticator, { color: Colors.accent }]}>Open authenticator app</Text>
               </TouchableOpacity>
               <TextInput

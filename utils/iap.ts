@@ -15,6 +15,7 @@ import Constants from 'expo-constants';
 import { BillingCycle, PaymentMethod } from '../types/subscription';
 import { convertTrialToPaid, startTrial, PRICING } from './billing';
 import { saveProfile } from './storage';
+import { openExternalUrl } from './openExternalUrl';
 
 // RevenueCat API keys — read from app.config.js extra (set via .env / EAS secrets)
 const REVENUECAT_API_KEY_IOS: string     = Constants.expoConfig?.extra?.revenueCatKeyIos ?? '';
@@ -362,8 +363,10 @@ export async function manageSubscription(): Promise<{ opened: boolean; message?:
     const customerInfo = await Purchases.getCustomerInfo();
     const managementUrl = customerInfo.managementURL
       ?? 'https://play.google.com/store/account/subscriptions?package=com.jsmglobal.migration_au';
-    await Linking.openURL(managementUrl);
-    return { opened: true };
+    // Guarded opener (Release Standard §1): validates the URL and
+    // surfaces a visible fallback instead of failing silently.
+    const opened = await openExternalUrl(managementUrl);
+    return { opened };
   } catch (err: any) {
     console.warn('[IAP] manageSubscription error:', err);
     return {

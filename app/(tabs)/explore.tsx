@@ -57,7 +57,14 @@ export default function ExploreScreen() {
     );
   }, [query]);
 
-  const goOccupations = () => router.push('/occupations' as any);
+  // Carry the typed term into Occupations (it reads the `q` param and
+  // pre-fills its search) — the tester flagged that the term was dropped
+  // and users had to retype it.
+  const goOccupations = () =>
+    router.push({
+      pathname: '/occupations',
+      params: query.trim() ? { q: query.trim() } : {},
+    } as any);
 
   return (
     <ScrollView

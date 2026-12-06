@@ -884,34 +884,26 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <Text style={[styles.sectionLabel, { color: Colors.textMuted }]}>Display</Text>
         <View style={[styles.card, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
-          {profile.isPremium ? (
-            <View style={styles.settingRow}>
-              <View style={styles.settingContent}>
-                <Ionicons name={isDark ? 'moon-outline' : 'sunny-outline'} size={18} color={Colors.secondary} />
-                <View style={styles.settingTextContainer}>
-                  <Text style={[styles.settingLabel, { color: Colors.textPrimary }]}>Dark Mode</Text>
-                  <Text style={[styles.settingValue, { color: Colors.textSecondary }]}>Use the dark app theme</Text>
-                </View>
+          {/* Dark mode is FREE for everyone since 2.7.0 (a system setting,
+              not a paid feature) — the toggle renders for all users. The
+              old locked "Dark Mode — Premium" row for free users was a
+              leftover gate the tester flagged. */}
+          <View style={styles.settingRow}>
+            <View style={styles.settingContent}>
+              <Ionicons name={isDark ? 'moon-outline' : 'sunny-outline'} size={18} color={Colors.secondary} />
+              <View style={styles.settingTextContainer}>
+                <Text style={[styles.settingLabel, { color: Colors.textPrimary }]}>Dark Mode</Text>
+                <Text style={[styles.settingValue, { color: Colors.textSecondary }]}>Use the dark app theme</Text>
               </View>
-              <Switch
-                value={isDark}
-                onValueChange={(darkOn) => { hapticTap(); setLightMode(!darkOn); }}
-                trackColor={{ false: Colors.border, true: Colors.secondary + '70' }}
-                thumbColor={isDark ? Colors.secondary : Colors.textMuted}
-                accessibilityLabel="Dark mode"
-              />
             </View>
-          ) : (
-            <SettingRow
-              icon="moon-outline"
-              label="Dark Mode"
-              value="Premium"
-              locked
-              onPress={() => { hapticTap(); handleUpgrade(); }}
-              showArrow
-              last
+            <Switch
+              value={isDark}
+              onValueChange={(darkOn) => { hapticTap(); setLightMode(!darkOn); }}
+              trackColor={{ false: Colors.border, true: Colors.secondary + '70' }}
+              thumbColor={isDark ? Colors.secondary : Colors.textMuted}
+              accessibilityLabel="Dark mode"
             />
-          )}
+          </View>
         </View>
       </View>
 
@@ -936,10 +928,16 @@ export default function ProfileScreen() {
               showArrow
             />
           ) : (
+            /* Truthful status line (the OS permission is the real master
+               gate) — and it is actionable: tapping opens the system
+               settings page for this app, the only place the permission
+               can actually be changed once granted. */
             <SettingRow
               icon="notifications-outline"
               label="Notifications"
               value={permState === 'granted' ? 'On' : '…'}
+              onPress={() => { hapticTap(); void Linking.openSettings().catch(() => {}); }}
+              showArrow={permState === 'granted'}
             />
           )}
           {/* Visa & law changes is MANDATORY (every approval publishes to
@@ -953,15 +951,36 @@ export default function ProfileScreen() {
             value="Always on — law changes go to every user"
             stacked
           />
-          {/* REMOVED in 2.7.0 (audit 6 Dec 2026): the SkillSelect rounds,
-              Processing times, Occupation list changes and Daily briefing
-              toggles. Their FCM topics (skillselect / processing_times /
-              anzsco / daily_briefing) have NO sender anywhere in the
-              pipeline — approvals and the news bridge publish only to
-              au_migration + state_<STATE>, and no daily-briefing sender
-              exists — so the toggles changed nothing a user could ever
-              receive. Decorative controls do not ship; the rows return
-              if the send side is built to honour them. */}
+          {/* Category toggles — audited 6 Dec 2026: the scheduled-draft
+              send path honours each draft's requestedTopic and the
+              change-detection scrapers tag SkillSelect / processing-time
+              / occupation-list drafts with exactly these topics, so the
+              toggles gate real pushes. (The admin approval path still
+              broadcasts to all users — see the release report.) The
+              Daily briefing toggle WAS removed: no sender publishes to
+              its topic at all (the briefing goes out via au_migration),
+              so it changed nothing. */}
+          <ToggleRow
+            icon="mail-open-outline"
+            label="SkillSelect rounds"
+            subtitle="Invitation rounds and points cut-offs"
+            value={profile.notifSkillselect ?? true}
+            onValueChange={(v) => void updateNotifPref({ notifSkillselect: v })}
+          />
+          <ToggleRow
+            icon="time-outline"
+            label="Processing times"
+            subtitle="Visa processing-time changes"
+            value={profile.notifProcessingTimes ?? true}
+            onValueChange={(v) => void updateNotifPref({ notifProcessingTimes: v })}
+          />
+          <ToggleRow
+            icon="list-outline"
+            label="Occupation list changes"
+            subtitle="Occupations added or removed from skilled lists"
+            value={profile.notifOccupationLists ?? true}
+            onValueChange={(v) => void updateNotifPref({ notifOccupationLists: v })}
+          />
           <ToggleRow
             icon="map-outline"
             label="State nominations"

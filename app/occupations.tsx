@@ -1304,12 +1304,14 @@ export default function OccupationsScreen() {
   const Colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ state?: string }>();
+  const params = useLocalSearchParams<{ state?: string; q?: string }>();
 
   const [items, setItems] = useState<SkilledOccupation[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [query, setQuery] = useState('');
+  // `q` arrives from the Explore hub search — pre-fill so the user does
+  // not have to retype their term (tester finding, 2.7.0 sweep).
+  const [query, setQuery] = useState(() => (typeof params.q === 'string' ? params.q : ''));
   const [debouncedQuery, setDebouncedQuery] = useState('');
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQuery(query), 150);

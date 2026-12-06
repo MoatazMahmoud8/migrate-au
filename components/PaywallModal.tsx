@@ -39,7 +39,7 @@ interface PaywallModalProps {
   feature?: string;
 }
 
-type Cycle = 'monthly' | 'yearly' | 'lifetime';
+type Cycle = 'monthly' | 'yearly'; // Lifetime was CANCELLED in the approved split (6 Dec 2026) — only the two live products are sold.
 
 /**
  * Itemised benefits — alerts first (the product), Aria last (weakest hook).
@@ -109,7 +109,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
         getOfferingPlanPrices(),
         getSubscriptionStatus().catch(() => null),
       ]);
-      if (prices && (prices.monthly || prices.yearly || prices.lifetime)) {
+      if (prices && (prices.monthly || prices.yearly)) {
         setPlanPrices(prices);
         setPricesState('ready');
       } else {
@@ -128,9 +128,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
   const selectedPrice: PlanPrice | null =
     selectedCycle === 'monthly'
       ? planPrices?.monthly ?? null
-      : selectedCycle === 'yearly'
-        ? planPrices?.yearly ?? null
-        : planPrices?.lifetime ?? null;
+      : planPrices?.yearly ?? null;
 
   const yearlyMonthlyEq =
     planPrices?.yearly
@@ -142,7 +140,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
       : null;
 
   const planName = (cycle: Cycle) =>
-    cycle === 'monthly' ? 'Premium Monthly' : cycle === 'yearly' ? 'Premium Yearly' : 'Premium Lifetime';
+    cycle === 'monthly' ? 'Premium Monthly' : 'Premium Yearly';
 
   // ── The single purchase action ────────────────────────────────────────
   // One CTA only, in the sticky footer, labelled for the selected plan.
@@ -205,12 +203,10 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
   const ctaLabel = () => {
     if (!selectedPrice) return 'Loading prices…';
     if (selectedCycle === 'yearly') return `Start 7-day free trial — then ${selectedPrice.priceString}/yr`;
-    if (selectedCycle === 'monthly') return `Subscribe — ${selectedPrice.priceString}/month`;
-    return `Get Lifetime — ${selectedPrice.priceString} once`;
+    return `Subscribe — ${selectedPrice.priceString}/month`;
   };
 
   const termsLine = () => {
-    if (selectedCycle === 'lifetime') return 'One-time payment · No renewals · No further charges';
     if (selectedCycle === 'yearly') return '7 days free · Then auto-renews yearly · Cancel anytime';
     return 'Auto-renews monthly · Cancel anytime';
   };
@@ -224,10 +220,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
     if (selectedCycle === 'yearly') {
       return `You pay nothing today. If you do not cancel before the 7-day trial ends, ${selectedPrice.priceString} is charged and the plan renews every year until cancelled. ${cancel}`;
     }
-    if (selectedCycle === 'monthly') {
-      return `${selectedPrice.priceString} is charged today and renews every month until cancelled. ${cancel}`;
-    }
-    return `${selectedPrice.priceString} is charged once, today. There are no renewals and no further charges — Premium stays active on this account.`;
+    return `${selectedPrice.priceString} is charged today and renews every month until cancelled. ${cancel}`;
   };
 
   const getFeatureMessage = () => {
@@ -283,7 +276,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
               <Text style={[styles.planPrice, { color: Colors.textPrimary }]}>
                 {price.priceString}
                 <Text style={[styles.planPeriod, { color: Colors.textMuted }]}>
-                  {cycle === 'monthly' ? ' /month' : cycle === 'yearly' ? ' /year' : ' one-time'}
+                  {cycle === 'monthly' ? ' /month' : ' /year'}
                 </Text>
               </Text>
               {cycle === 'yearly' && yearlyMonthlyEq ? (
@@ -296,9 +289,6 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
               ) : null}
               {cycle === 'monthly' ? (
                 <Text style={[styles.planSub, { color: Colors.textMuted }]}>Billed monthly · renews until cancelled</Text>
-              ) : null}
-              {cycle === 'lifetime' ? (
-                <Text style={[styles.planSub, { color: Colors.textMuted }]}>Single payment · never renews</Text>
               ) : null}
             </>
           ) : null}
@@ -411,7 +401,6 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                   <View style={styles.planList}>
                     {renderPlanRow('yearly')}
                     {renderPlanRow('monthly')}
-                    {renderPlanRow('lifetime')}
                   </View>
                 )}
 

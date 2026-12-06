@@ -296,7 +296,7 @@ export default function AiScreen() {
         onClose={() => setShowPaywall(false)}
         userId={profile?.userId || 'local_user'}
         title="Unlock Aria AI Premium"
-        message="Your 3 free AI questions per month is exhausted."
+        message="Your 3 free AI questions for today are used up — the free allowance resets every 24 hours."
         feature="aiMessages"
       />
     </KeyboardAvoidingView>

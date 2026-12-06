@@ -147,18 +147,21 @@ export function desiredTopics(
   stateCodes: string[],
 ): string[] {
   const topics = new Set<string>([GLOBAL_TOPIC]); // law changes — always on
-  // 2.7.0 honesty pass (audit 6 Dec 2026): the ONLY topics with live
-  // senders are au_migration (approvals + news bridge), state_<STATE>
-  // (approvals + bridge) and weekly_digest (weeklyDigestNotification).
-  // The skillselect / processing_times / anzsco / daily_briefing topics
-  // have NO publisher anywhere in the pipeline — approveNotification
-  // always sends to au_migration + state topics only, and no daily
-  // briefing sender exists. Subscribing devices to silent topics made
-  // the old preference toggles decorative, so those topics are no
-  // longer desired here; they stay in MANAGED_TOPICS so the reconcile
-  // below actively unsubscribes devices that were subscribed. The
-  // stored preference fields are kept (not deleted) so the toggles can
-  // return the day the send side is built to honour them.
+  // Topic honesty audit (6 Dec 2026, tester-verified):
+  // - skillselect / processing_times / anzsco: a real send path exists —
+  //   the scheduled-draft sender in the Cloud Functions publishes to
+  //   `draft.requestedTopic`, and the change-detection scrapers tag
+  //   their drafts with these topics, so the toggles genuinely gate
+  //   those pushes. KNOWN LIMITATION: the admin approval path
+  //   (approveNotification) broadcasts to au_migration + state topics
+  //   regardless, so these toggles do not filter approval-sent updates.
+  // - daily_briefing: NO send path exists at all (the daily briefing
+  //   script publishes via au_migration), so it is NOT desired here;
+  //   it stays in MANAGED_TOPICS so reconcile unsubscribes devices
+  //   that were subscribed to the silent topic.
+  if (prefs.skillselectRounds) topics.add(TOPIC_SKILLSELECT);
+  if (prefs.processingTimes) topics.add(TOPIC_PROCESSING_TIMES);
+  if (prefs.occupationLists) topics.add(TOPIC_ANZSCO);
   if (prefs.weeklyDigest) topics.add(WEEKLY_DIGEST_TOPIC);
   if (prefs.stateNominations) {
     for (const code of stateCodes) {
