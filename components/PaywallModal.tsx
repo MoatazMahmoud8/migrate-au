@@ -498,7 +498,13 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
-    maxHeight: '94%',
+    // Definite height, NOT a maxHeight cap (D19): the sheet's content is a
+    // flex:1 ScrollView, and a ScrollView needs a bounded height to render.
+    // With only maxHeight the sheet is auto-height, the flex ScrollView has
+    // nothing to measure against and collapses — subscribers got a blank
+    // sheet (handle + close button only) on 2.7.0/224. A definite 94%
+    // height bounds every layer: backdrop → sheet → ScrollView.
+    height: '94%',
   },
   handle: {
     width: 40,
