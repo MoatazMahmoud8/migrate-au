@@ -23,8 +23,7 @@ import { Colors, Spacing, Radius, FontSize, FontWeight, CategoryColors, Gradient
 import { useColors, useTheme } from '../../constants/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { checkRenewalStatus } from '../../utils/billing';
-import { restorePurchases, getRevenueCatUserId, syncSubscriptionStatus, manageSubscription } from '../../utils/iap';
+import { restorePurchases, getRevenueCatUserId, syncSubscriptionStatus, manageSubscription, getSubscriptionStatus, SubscriptionStatus } from '../../utils/iap';
 import PaywallModal from '../../components/PaywallModal';
 import { tap as hapticTap, success as hapticSuccess } from '../../utils/haptics';
 import { openExternalUrl } from '../../utils/openExternalUrl';
@@ -73,6 +72,13 @@ function getAppVersionLabel(): string {
   if (nativeVersion) return nativeBuild ? `v${nativeVersion} (${nativeBuild})` : `v${nativeVersion}`;
   if (Platform.OS === 'web' || __DEV__) return 'Local preview';
   return Constants.expoConfig?.version ? `v${Constants.expoConfig.version}` : 'Version unavailable';
+}
+
+/** "12 Jan 2027" — for subscription renewal/expiry dates from RevenueCat. */
+function formatSubDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function formatJourneyDate(iso: string): string {
@@ -180,8 +186,13 @@ export default function ProfileScreen() {
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [showPaywall, setShowPaywall] = useState(false);
-  const [renewalDays, setRenewalDays] = useState<number | null>(null);
-  const [renewalStatus, setRenewalStatus] = useState<'active' | 'expiring_soon' | 'expired'>('expired');
+  // Subscription truth comes from RevenueCat (getSubscriptionStatus),
+  // NOT the home-grown Firestore billing ledger (utils/billing) whose
+  // locally-computed expiry produced the on-device "Renews in 0 days"
+  // defect: its status came back 'expired' with 0 days while the old
+  // banner only special-cased 'expiring_soon', so an expired record
+  // rendered as "Renews in 0 days" under a green Premium card.
+  const [subStatus, setSubStatus] = useState<SubscriptionStatus | null>(null);
   const [rcUserId, setRcUserId] = useState<string>('');
   const [restoring, setRestoring] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -224,12 +235,7 @@ export default function ProfileScreen() {
         setBirthDateInput(dateToInput(p.birthDate));
       }
       if (p.isPremium) {
-        getRevenueCatUserId().then((uid) => {
-          checkRenewalStatus(uid).then((res) => {
-            setRenewalStatus(res.status);
-            setRenewalDays(res.daysUntilExpiry ?? null);
-          }).catch(() => {});
-        }).catch(() => {});
+        getSubscriptionStatus().then(setSubStatus).catch(() => {});
       }
     }).catch(() => {});
     getRevenueCatUserId().then(setRcUserId).catch(() => {});
@@ -260,6 +266,11 @@ export default function ProfileScreen() {
     await syncSubscriptionStatus();
     const updated = await getProfile();
     setProfile(updated);
+    if (updated.isPremium) {
+      getSubscriptionStatus().then(setSubStatus).catch(() => {});
+    } else {
+      setSubStatus(null);
+    }
   };
 
   // ── Notification Preferences ──────────────────────────────────────────
@@ -609,16 +620,15 @@ export default function ProfileScreen() {
 
         <View style={styles.planBadge}>
           {profile.isPremium
-            ? <TouchableOpacity
-                style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}
-                onPress={handleManagePlans}
-                activeOpacity={0.7}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
+            ? /* Passive status badge — NOT an entry point. 2.6.0 had THREE
+                 tappable routes to the same paywall on this one screen
+                 (this pill, the banner card, its Manage Plans button, plus
+                 a settings row); 2.7.0 keeps exactly ONE: the subscription
+                 card below. */
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
                 <Ionicons name="star" size={12} color={Colors.secondary} />
                 <Text style={[styles.planText, { color: Colors.white }]}>Premium Member</Text>
-                <Ionicons name="chevron-forward" size={11} color={Colors.secondary} />
-              </TouchableOpacity>
+              </View>
             : <>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
                   <Ionicons name="person-outline" size={12} color={OnDark.textStrong} />
@@ -824,44 +834,49 @@ export default function ProfileScreen() {
         </View>
       )}
 
-      {/* Subscription card */}
+      {/* Subscription card — THE single subscription entry point on this
+          screen (2.7.0 consolidation). The whole card opens the paywall
+          surface, which for a subscriber renders the subscription status
+          view (plan, renewal/expiry, manage). All text comes from
+          RevenueCat via getSubscriptionStatus — never from the old
+          Firestore billing ledger. */}
       {profile.isPremium ? (
         <View style={styles.section}>
-          <LinearGradient
-            colors={Gradients.premium}
-            style={styles.premiumCard}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+          <TouchableOpacity
+            onPress={handleManagePlans}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Your Premium subscription — view plan, renewal and manage options"
           >
-            <View style={styles.premiumGlow} />
-            <View style={styles.premiumLeft}>
-              <View style={[styles.premiumIcon, { backgroundColor: CategoryColors.green + '33' }]}>
-                <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.premiumTitle, {color: Colors.textPrimary}]}>Premium Plan</Text>
-                {renewalDays !== null ? (
-                  <Text style={[
-                    styles.premiumSub,
-                    renewalStatus === 'expiring_soon' && { color: CategoryColors.amberLight },
-                  ]}>
-                    {renewalStatus === 'expiring_soon'
-                      ? `⚠️ Expires in ${renewalDays} day${renewalDays === 1 ? '' : 's'}`
-                      : `Renews in ${renewalDays} days`}
-                  </Text>
-                ) : (
-                  <Text style={[styles.premiumSub, {color: Colors.textPrimary}]}>Active subscription</Text>
-                )}
-              </View>
-            </View>
-            <TouchableOpacity
-              style={styles.manageBillingBtn}
-              onPress={handleManagePlans}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            <LinearGradient
+              colors={Gradients.premium}
+              style={styles.premiumCard}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
             >
-              <Text style={[styles.manageBillingText, {color: Colors.textPrimary}]}>Manage Plans</Text>
-            </TouchableOpacity>
-          </LinearGradient>
+              <View style={styles.premiumGlow} />
+              <View style={styles.premiumLeft}>
+                <View style={[styles.premiumIcon, { backgroundColor: CategoryColors.green + '33' }]}>
+                  <Ionicons name="checkmark-circle" size={20} color={Colors.success} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.premiumTitle, {color: Colors.textPrimary}]}>
+                    {subStatus?.planName ?? 'Premium Plan'}
+                  </Text>
+                  <Text style={[styles.premiumSub, {color: Colors.textPrimary}]}>
+                    {subStatus?.isTrialPeriod && subStatus.expirationDate
+                      ? `Free trial — ends ${formatSubDate(subStatus.expirationDate)}`
+                      : subStatus?.expirationDate
+                        ? subStatus.willRenew
+                          ? `Renews ${formatSubDate(subStatus.expirationDate)}`
+                          : `Expires ${formatSubDate(subStatus.expirationDate)}`
+                        : 'Active subscription'}
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+            </LinearGradient>
+          </TouchableOpacity>
         </View>
       ) : null}
 
@@ -927,35 +942,26 @@ export default function ProfileScreen() {
               value={permState === 'granted' ? 'On' : '…'}
             />
           )}
-          <ToggleRow
+          {/* Visa & law changes is MANDATORY (every approval publishes to
+              the au_migration topic for every user) — so it is shown as
+              information, NOT as a switch. 2.6.0 rendered a disabled
+              toggle captioned "Always on", which is a contradiction: a
+              control that cannot be changed is not a control. */}
+          <SettingRow
             icon="scale-outline"
             label="Visa & law changes"
-            subtitle="Always on — law changes go to every user"
-            value
-            disabled
-            onValueChange={() => {}}
+            value="Always on — law changes go to every user"
+            stacked
           />
-          <ToggleRow
-            icon="mail-open-outline"
-            label="SkillSelect rounds"
-            subtitle="Invitation rounds and points cut-offs"
-            value={profile.notifSkillselect ?? true}
-            onValueChange={(v) => void updateNotifPref({ notifSkillselect: v })}
-          />
-          <ToggleRow
-            icon="time-outline"
-            label="Processing times"
-            subtitle="Visa processing-time changes"
-            value={profile.notifProcessingTimes ?? true}
-            onValueChange={(v) => void updateNotifPref({ notifProcessingTimes: v })}
-          />
-          <ToggleRow
-            icon="list-outline"
-            label="Occupation list changes"
-            subtitle="Occupations added or removed from skilled lists"
-            value={profile.notifOccupationLists ?? true}
-            onValueChange={(v) => void updateNotifPref({ notifOccupationLists: v })}
-          />
+          {/* REMOVED in 2.7.0 (audit 6 Dec 2026): the SkillSelect rounds,
+              Processing times, Occupation list changes and Daily briefing
+              toggles. Their FCM topics (skillselect / processing_times /
+              anzsco / daily_briefing) have NO sender anywhere in the
+              pipeline — approvals and the news bridge publish only to
+              au_migration + state_<STATE>, and no daily-briefing sender
+              exists — so the toggles changed nothing a user could ever
+              receive. Decorative controls do not ship; the rows return
+              if the send side is built to honour them. */}
           <ToggleRow
             icon="map-outline"
             label="State nominations"
@@ -968,16 +974,9 @@ export default function ProfileScreen() {
             onValueChange={(v) => void updateNotifPref({ notifStateNominations: v })}
           />
           <ToggleRow
-            icon="sunny-outline"
-            label="Daily briefing push"
-            subtitle="A push when your daily briefing is ready"
-            value={profile.dailyBriefingPush ?? false}
-            onValueChange={(v) => void updateNotifPref({ dailyBriefingPush: v })}
-          />
-          <ToggleRow
             icon="mail-outline"
             label="Weekly digest"
-            subtitle="One summary per week instead of per-update alerts"
+            subtitle="A Friday summary of the week's updates — in addition to your alerts, not instead of them"
             value={profile.weeklyDigest ?? false}
             onValueChange={(v) => void updateNotifPref({ weeklyDigest: v })}
           />
@@ -991,6 +990,7 @@ export default function ProfileScreen() {
             }
             onPress={() => router.push('/(tabs)/states' as any)}
             showArrow
+            stacked
           />
           <SettingRow
             icon="eye-outline"
@@ -1009,25 +1009,21 @@ export default function ProfileScreen() {
           <SettingRow
             icon={profile.isPremium ? 'star' : 'star-outline'}
             label="Current Plan"
-            value={profile.isPremium ? 'Premium' : 'Free'}
+            value={profile.isPremium ? (subStatus?.planName ?? 'Premium') : 'Free'}
           />
           {profile.isPremium && (
-            <>
-              <SettingRow
-                icon="rocket-outline"
-                label="Manage Plans"
-                value="Switch to Annual or Lifetime"
-                onPress={handleManagePlans}
-                showArrow
-              />
-              <SettingRow
-                icon="card-outline"
-                label="Manage Google Play Subscription"
-                value="Billing, renewal, or cancellation"
-                onPress={handleManageSubscription}
-                showArrow
-              />
-            </>
+            /* No "Manage Plans" row here any more — it duplicated the
+               subscription card above (the one entry point). The store
+               row below is a different function: billing/cancellation at
+               the store itself. Its label is platform-correct via
+               manageSubscription(). */
+            <SettingRow
+              icon="card-outline"
+              label={Platform.OS === 'ios' ? 'Manage App Store Subscription' : 'Manage Google Play Subscription'}
+              value="Billing, renewal, or cancellation"
+              onPress={handleManageSubscription}
+              showArrow
+            />
           )}
           <SettingRow
             icon="refresh-outline"

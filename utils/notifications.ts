@@ -147,11 +147,19 @@ export function desiredTopics(
   stateCodes: string[],
 ): string[] {
   const topics = new Set<string>([GLOBAL_TOPIC]); // law changes — always on
-  if (prefs.skillselectRounds) topics.add(TOPIC_SKILLSELECT);
-  if (prefs.processingTimes) topics.add(TOPIC_PROCESSING_TIMES);
-  if (prefs.occupationLists) topics.add(TOPIC_ANZSCO);
+  // 2.7.0 honesty pass (audit 6 Dec 2026): the ONLY topics with live
+  // senders are au_migration (approvals + news bridge), state_<STATE>
+  // (approvals + bridge) and weekly_digest (weeklyDigestNotification).
+  // The skillselect / processing_times / anzsco / daily_briefing topics
+  // have NO publisher anywhere in the pipeline — approveNotification
+  // always sends to au_migration + state topics only, and no daily
+  // briefing sender exists. Subscribing devices to silent topics made
+  // the old preference toggles decorative, so those topics are no
+  // longer desired here; they stay in MANAGED_TOPICS so the reconcile
+  // below actively unsubscribes devices that were subscribed. The
+  // stored preference fields are kept (not deleted) so the toggles can
+  // return the day the send side is built to honour them.
   if (prefs.weeklyDigest) topics.add(WEEKLY_DIGEST_TOPIC);
-  if (prefs.dailyBriefingPush) topics.add(DAILY_BRIEFING_TOPIC);
   if (prefs.stateNominations) {
     for (const code of stateCodes) {
       const topic = STATE_TOPICS[code];

@@ -3,13 +3,19 @@ import { UserProfile } from '../constants/types';
 
 const PROFILE_KEY = '@migrate_au_profile';
 
-// DEV: Force premium for local testing
-const DEV_PREMIUM = __DEV__;
-
+// Premium comes ONLY from the RevenueCat entitlement, synced into
+// profile.isPremium by utils/iap syncSubscriptionStatus(). There is
+// deliberately NO dev override here any more: the previous
+// `DEV_PREMIUM = __DEV__` force-grant persisted isPremium:true into
+// AsyncStorage on any dev-build run (saveProfile merges getProfile's
+// output), and the stored flag then survived into later builds on the
+// same install — premium shown with no entitlement behind it, which is
+// exactly the broken state Mo hit on device on 6 Dec 2026 (Premium
+// Member + "Renews in 0 days" + an empty manage sheet).
 const defaultProfile: UserProfile = {
   name: '',
   anzscoCode: '',
-  isPremium: DEV_PREMIUM,
+  isPremium: false,
   subscribedStates: [],
   subscribedOccupation: '',
   journeyStage: 0,
@@ -22,10 +28,7 @@ export async function getProfile(): Promise<UserProfile> {
   try {
     const json = await AsyncStorage.getItem(PROFILE_KEY);
     if (!json) return defaultProfile;
-    const stored = { ...defaultProfile, ...JSON.parse(json) };
-    // In dev mode, always grant premium access
-    if (DEV_PREMIUM) stored.isPremium = true;
-    return stored;
+    return { ...defaultProfile, ...JSON.parse(json) };
   } catch {
     return defaultProfile;
   }
