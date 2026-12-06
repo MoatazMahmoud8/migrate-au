@@ -17,6 +17,7 @@ import {
   occupationKey,
 } from '../constants/skilledOccupations';
 import { validateOccupationsSnapshot, validateMergedOccupationsSnapshot } from './remoteSchema';
+import { assessOccupationChanges } from './occupationChangeGuard';
 
 // Schema: { snapshotDate: string, items: SkilledOccupation[] }
 export const SKILL_OCCUPATIONS_REMOTE_URL =
@@ -426,9 +427,31 @@ export async function refreshSkilledOccupations(
       }
     }
 
+    // Same notification guard as the merged path (see
+    // utils/occupationChangeGuard.ts). This path's baseline comes from
+    // getCachedSkilledOccupations(), which may resolve to the bundled
+    // snapshot or even the merged database — diffing either against this
+    // federal-only file manufactures phantom removals/additions.
+    const legacyDecision = assessOccupationChanges({
+      baselineLikelyStale:
+        current.snapshotDate === SKILL_OCCUPATIONS_SNAPSHOT_DATE,
+      currentSnapshotDate: current.snapshotDate,
+      remoteSnapshotDate: remote.snapshotDate,
+      changeCount: changes.length,
+    });
+    if (legacyDecision === 'ignore-regression') {
+      return { updated: false, snapshot: current, changes: [] };
+    }
+    const legacyNotifyChanges = legacyDecision === 'notify' ? changes : [];
+    if (legacyDecision !== 'notify' && changes.length > 0) {
+      console.warn(
+        `[skilledOccupations] suppressing ${changes.length} change notifications (${legacyDecision})`,
+      );
+    }
+
     if (!occupationSnapshotsEqual(remote, current)) {
       await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(remote));
-      return { updated: true, snapshot: remote, changes };
+      return { updated: true, snapshot: remote, changes: legacyNotifyChanges };
     }
 
     return { updated: false, snapshot: current, changes: [] };
@@ -586,6 +609,28 @@ export async function refreshMergedOccupations(
       }
     }
 
+    // Notification guard: never turn a plumbing diff into user-facing
+    // "occupation removed/added" alerts. A stale/partial baseline (first
+    // sync), an older remote (stale mirror answered), or an implausibly
+    // large diff all persist silently or are ignored — see
+    // utils/occupationChangeGuard.ts.
+    const decision = assessOccupationChanges({
+      baselineLikelyStale: isLikelyStaleSnapshot(current),
+      currentSnapshotDate: current.snapshotDate,
+      remoteSnapshotDate: remote.snapshotDate,
+      changeCount: changes.length,
+    });
+    if (decision === 'ignore-regression') {
+      await AsyncStorage.setItem(MERGED_LAST_CHECK_KEY, new Date().toISOString());
+      return { updated: false, snapshot: current, changes: [] };
+    }
+    const notifyChanges = decision === 'notify' ? changes : [];
+    if (decision !== 'notify' && changes.length > 0) {
+      console.warn(
+        `[mergedOccupations] suppressing ${changes.length} change notifications (${decision})`,
+      );
+    }
+
     const shouldPersist =
       isLikelyStaleSnapshot(current) ||
       isLikelyStaleSnapshot(remote) ||
@@ -600,7 +645,7 @@ export async function refreshMergedOccupations(
       } else {
         await AsyncStorage.removeItem(MERGED_LAST_CHECK_KEY).catch(() => {});
       }
-      return { updated: true, snapshot: remote, changes };
+      return { updated: true, snapshot: remote, changes: notifyChanges };
     }
 
     await AsyncStorage.setItem(MERGED_LAST_CHECK_KEY, new Date().toISOString());

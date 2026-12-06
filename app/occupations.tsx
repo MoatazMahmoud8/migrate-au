@@ -1321,7 +1321,7 @@ export default function OccupationsScreen() {
   const Colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ state?: string }>();
+  const params = useLocalSearchParams<{ state?: string; anzsco?: string }>();
 
   const [items, setItems] = useState<SkilledOccupation[]>([]);
   const [snapshotDate, setSnapshotDate] = useState<string>('');
@@ -1339,6 +1339,36 @@ export default function OccupationsScreen() {
     return (STATE_CODES as string[]).includes(p) ? (p as StateCode) : 'All';
   });
   const [selected, setSelected] = useState<SkilledOccupation | null>(null);
+
+  // Deep link from an occupation-change notification: the notification's
+  // data payload carries the ANZSCO code (see utils/notificationNavigation).
+  // Once the list has loaded, open that occupation's detail directly —
+  // previously the param was ignored and the tap landed on the list.
+  const deepLinkedAnzscoRef = useRef<string | null>(null);
+  useEffect(() => {
+    const code = (params.anzsco ?? '').toString().trim();
+    if (code) deepLinkedAnzscoRef.current = code;
+  }, [params.anzsco]);
+  useEffect(() => {
+    const code = deepLinkedAnzscoRef.current;
+    if (!code || items.length === 0) return;
+    const match = items.find((o) => o.anzsco === code);
+    if (match) {
+      deepLinkedAnzscoRef.current = null; // consume once
+      setSelected(match);
+      setExpandedState(getDefaultEligibleState(match));
+      setSelectedFederalVisa(null);
+      router.setParams({ anzsco: undefined });
+    } else if (snapshotDate) {
+      // Data has loaded and the occupation is not in the current list —
+      // the common case for a "removed from list" notification. Land the
+      // user on a search for that code instead of the unfiltered list, so
+      // the tap still answers "what happened to this occupation?".
+      deepLinkedAnzscoRef.current = null; // consume once
+      setQuery(code);
+      router.setParams({ anzsco: undefined });
+    }
+  }, [items, snapshotDate]);
   const shareCardRef = useRef<View>(null);
 
   // ── Swipe-down-to-dismiss for the detail modal's drag handle ────────────

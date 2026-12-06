@@ -11,6 +11,7 @@
  */
 
 import { Platform } from 'react-native';
+import { notificationTarget } from './notificationNavigation';
 import * as Notifications from 'expo-notifications';
 import messaging from '@react-native-firebase/messaging';
 import firestore from '@react-native-firebase/firestore';
@@ -345,15 +346,18 @@ function handleNotificationNavigation(
   setTimeout(() => {
     try {
       const { router } = require('expo-router');
-      const baseRoute = data?.route || '/(tabs)/notifications';
-      // If the notification has an id, pass it as a param so the Updates
-      // screen can auto-open that specific notification.
-      const notifId = data?.notificationId;
-      const target = notifId
-        ? { pathname: baseRoute as any, params: { notificationId: notifId } }
-        : (baseRoute as any);
-      router.push(target);
-      console.log('[notifications] navigated to:', baseRoute, notifId ? `(id: ${notifId})` : '');
+      // Route + identifying params (notificationId for the Updates tab,
+      // anzsco for the occupations screen) are resolved by a pure helper.
+      // The previous version forwarded only notificationId and dropped
+      // anzsco, so occupation-change notifications opened the occupations
+      // list instead of the occupation they were about.
+      const target = notificationTarget(data);
+      router.push(
+        target.params
+          ? { pathname: target.pathname as any, params: target.params }
+          : (target.pathname as any),
+      );
+      console.log('[notifications] navigated to:', target.pathname, target.params ? JSON.stringify(target.params) : '');
     } catch (e) {
       // Router not ready yet — retry a few times with backoff.
       if (attempt < 5) {
