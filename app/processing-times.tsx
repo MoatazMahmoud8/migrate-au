@@ -143,6 +143,9 @@ export default function ProcessingTimesScreen() {
               replaces both pills. */}
           <Text style={[styles.metaText, { color: 'rgba(255,255,255,0.75)', marginTop: 2 }]}>
             Source: Department of Home Affairs
+            {snapshotDate && !snapshotDate.startsWith('1970')
+              ? ` · Data as at ${new Date(snapshotDate).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`
+              : ''}
           </Text>
         </LinearGradient>
 

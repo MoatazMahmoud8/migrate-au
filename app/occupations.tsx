@@ -1307,6 +1307,7 @@ export default function OccupationsScreen() {
   const params = useLocalSearchParams<{ state?: string; q?: string; anzsco?: string }>();
 
   const [items, setItems] = useState<SkilledOccupation[]>([]);
+  const [dataAsAt, setDataAsAt] = useState<string>('');
   const [refreshing, setRefreshing] = useState(false);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   // `q` arrives from the Explore hub search — pre-fill so the user does
@@ -1484,6 +1485,7 @@ export default function OccupationsScreen() {
       ]);
       const quickFinal = normalizeOccupationAuthorities(deduplicateOccupations(cachedSnap.items));
       setItems(quickFinal);
+      if (cachedSnap.snapshotDate) setDataAsAt(cachedSnap.snapshotDate);
       listLoadedRef.current = true;
       setProfile(p);
       setSavedAnzsco(p.anzscoCode ?? '');
@@ -1497,6 +1499,7 @@ export default function OccupationsScreen() {
           const merged2 = mergeStateRequirements(res.snapshot.items, reqSnap.snapshot);
           const final2 = normalizeOccupationAuthorities(deduplicateOccupations(merged2));
           setItems(final2);
+          if (res.snapshot.snapshotDate) setDataAsAt(res.snapshot.snapshotDate);
           populateFromMergedDB(final2);
         })
         .catch(() => {});
@@ -1670,6 +1673,9 @@ export default function OccupationsScreen() {
             </View>
             <Text style={[styles.sourceText, { color: 'rgba(255,255,255,0.75)' }]}>
               Source: Department of Home Affairs / state migration sites
+              {dataAsAt && !dataAsAt.startsWith('1970')
+                ? ` · Data as at ${new Date(dataAsAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                : ''}
             </Text>
           </View>
         </LinearGradient>

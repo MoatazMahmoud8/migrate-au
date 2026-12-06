@@ -260,8 +260,19 @@ export default function VisasScreen() {
                         p90: stream.p90,
                       }))
                     );
-                    // Pick the fastest stream's p50 for the collapsed badge
-                    const fastestTime = times.length > 0 ? times[0] : null;
+                    // Collapsed badge shows the true fastest–slowest p50
+                    // range across streams (2.7.0 fix: the old code used
+                    // the first/last array entries, which are not ordered).
+                    const toDays = (s: string): number => {
+                      const m = /^(\d+(?:\.\d+)?)\s*(day|week|month|year)/i.exec(s.trim());
+                      if (!m) return Number.POSITIVE_INFINITY;
+                      const n = parseFloat(m[1]);
+                      const unit = m[2].toLowerCase();
+                      return n * (unit === 'day' ? 1 : unit === 'week' ? 7 : unit === 'month' ? 30 : 365);
+                    };
+                    const sortedTimes = [...times].sort((a, b) => toDays(a.p50) - toDays(b.p50));
+                    const fastestTime = sortedTimes.length > 0 ? sortedTimes[0] : null;
+                    const slowestTime = sortedTimes.length > 0 ? sortedTimes[sortedTimes.length - 1] : null;
                     const feeEntry = getFeeForCode(feeSnapshot, v.code);
                     return (
                       <View key={v.code} style={[styles.card, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
@@ -290,8 +301,8 @@ export default function VisasScreen() {
                               <View style={styles.timeBadgeRow}>
                                 <Ionicons name="time-outline" size={11} color={meta.color} />
                                 <Text style={[styles.timeBadgeText, { color: meta.color }]}>
-                                  {times.length > 1
-                                    ? `${fastestTime.p50} – ${times[times.length - 1].p50}`
+                                  {times.length > 1 && slowestTime
+                                    ? `${fastestTime.p50} – ${slowestTime.p50}`
                                     : fastestTime.p50}
                                   {' '}median
                                 </Text>

@@ -394,19 +394,9 @@ export default function EnglishTestsScreen() {
           >
             Select a test above to see proficiency scores, visa requirements and how to book.
           </Text>
-          <View style={styles.emptyPills}>
-            {TESTS.map((t) => (
-              <TouchableOpacity
-                key={t.name}
-                style={[styles.emptyPill, { borderColor: t.color + '50', backgroundColor: t.color + '10' }]}
-                onPress={() => selectTest(t)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name={t.icon as any} size={12} color={t.color} />
-                <Text style={[styles.emptyPillText, { color: t.color }]}>{t.name}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {/* 2.7.0 cleanup: the duplicate pill selector that repeated the
+              dropdown's job on the empty state is removed — one selector
+              (the dropdown above) is the single way to pick a test. */}
         </View>
       )}
 
@@ -642,9 +632,6 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { fontSize: FontSize.md, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold as any, marginBottom: Spacing.xs },
   emptySub: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, textAlign: 'center', lineHeight: 20, marginBottom: Spacing.xl },
-  emptyPills: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, justifyContent: 'center' },
-  emptyPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.full, borderWidth: 1, minHeight: MinTouch },
-  emptyPillText: { fontSize: FontSize.xs, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold as any },
 
   detailWrap: { paddingHorizontal: Spacing.lg, marginTop: Spacing.xl, gap: Spacing.lg },
 

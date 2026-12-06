@@ -14,9 +14,11 @@ export const PAYWALL_LIMITS = {
   anzscoSearches: 10,
   journeyEntries: 1,
   stateSubscriptions: 2,
-  notificationHistoryDays: 7,      // Free: last 7 days; Premium: full
-  realtimeAlerts: false,             // Free: no real-time; Premium: yes
-  pdfExport: false,                  // Free: no; Premium: yes
+  // notificationHistoryDays / realtimeAlerts / pdfExport config removed
+  // (2.7.0 cleanup): the helpers that read them had no call sites — the
+  // PDF-export gate lives inline in Profile (isPremium check) and no
+  // notification-history limit is implemented anywhere. Dead config that
+  // implied unimplemented limits must not ship (D14).
   // darkMode REMOVED (2.7.0, design plan §3): dark mode is a system
   // setting, not a paid feature — it is ungated for every user.
 };
@@ -105,32 +107,11 @@ export function canAddStateSubscription(profile: UserProfile): boolean {
 }
 
 /**
- * Check if user has access to real-time alerts
- */
-export function hasRealtimeAlerts(profile: UserProfile): boolean {
-  return profile.isPremium; // Only premium users get real-time
-}
-
-/**
- * Check if user can export to PDF
- */
-export function canExportPDF(profile: UserProfile): boolean {
-  return profile.isPremium; // Only premium users
-}
-
-/**
  * Dark mode is ungated (2.7.0) — available to every user.
  * Kept as a function so existing call sites keep compiling.
  */
 export function hasDarkMode(_profile: UserProfile): boolean {
   return true;
-}
-
-/**
- * Get notification history limit in days
- */
-export function getNotificationHistoryDays(profile: UserProfile): number {
-  return profile.isPremium ? 365 * 1.5 : PAYWALL_LIMITS.notificationHistoryDays; // 18 months vs 7 days
 }
 
 /**
