@@ -17,10 +17,10 @@ import Constants from 'expo-constants';
 import { calculatePoints, migrateLegacyPointsInput, POINTS_TABLE_SOURCE } from '../../utils/pointsCalculator';
 import { sharePointsCard } from '../../utils/growth';
 import { captureAndShareCard, DEFAULT_SHARE_MESSAGE } from '../../utils/shareCard';
-import { hasExceededLimit, getRemainingUses, incrementUsage } from '../../utils/paywall';
+import { incrementUsage } from '../../utils/paywall';
 import { getProfile, saveProfile } from '../../utils/storage';
 import { PaywallModal } from '../../components/PaywallModal';
-import { UsageMeter } from '../../components/UsageMeter';
+import SoftPaywallCard from '../../components/SoftPaywallCard';
 import { BrandedFooter } from '../../components/BrandedFooter';
 import { ShareCardHost } from '../../components/ShareCardHost';
 import { PointsInput, VisaSubclass, EnglishLevel, QualificationLevel, PartnerCategory } from '../../constants/types';
@@ -198,7 +198,7 @@ export default function CalculatorScreen() {
   const [input, setInput] = useState<PointsInput>(defaultInput);
   const [showPaywall, setShowPaywall] = useState(false);
   const [profile, setProfile] = useState<any>(null);
-  const [remaining, setRemaining] = useState<number | null>(null);
+  const [resultShown, setResultShown] = useState(false);
   const breakdown = calculatePoints(input);
   const shareCardRef = useRef<View>(null);
 
@@ -212,13 +212,11 @@ export default function CalculatorScreen() {
     }
   };
 
-  // Load profile and usage on mount
+  // Load profile on mount
   useEffect(() => {
     (async () => {
       const p = await getProfile();
       setProfile(p);
-      const rem = getRemainingUses('calculator', p);
-      setRemaining(rem);
     })();
 
     AsyncStorage.getItem(CALC_STORAGE_KEY).then((json) => {
@@ -250,19 +248,16 @@ export default function CalculatorScreen() {
   const handleShowResults = async () => {
     if (!profile) return;
 
-    // Check if user has exceeded limit
-    if (hasExceededLimit('calculator', profile)) {
-      setShowPaywall(true);
-      return;
-    }
-
-    // Increment usage for free users
+    // The points calculator is FREE and unlimited (Mo's approved
+    // free/paid split, 6 Dec 2026: the government calculator is free, so
+    // charging for ours would cause uninstalls). Usage is still counted
+    // for engagement analytics, but it never blocks. The monetisation
+    // moment is the soft-paywall card under the result — never a block.
     const updated = incrementUsage('calculator', profile);
     setProfile(updated);
     await saveProfile(updated);
-    const rem = getRemainingUses('calculator', updated);
-    setRemaining(rem);
     recordEngagement('calculator_result');
+    setResultShown(true);
 
     // Scroll to breakdown (you could use a ref here if needed)
     Alert.alert('Score calculated', `Your visa points: ${breakdown.total}`);
@@ -314,17 +309,21 @@ export default function CalculatorScreen() {
         </View>
       )}
 
-      {/* Remaining Uses Badge */}
-      {profile && remaining !== null && !profile.isPremium && (
-        <UsageMeter
-          feature="calculator"
-          remaining={remaining}
-          onUpgradePress={() => setShowPaywall(true)}
-          isPremium={profile.isPremium}
-        />
-      )}
-
       <ScoreRing score={breakdown.total} eligible={breakdown.likelyEligible} />
+
+      {/* The ONE soft paywall moment (design plan §3 step 4): after the
+          first result, one contextual offer under the score. Dismissal
+          is remembered forever; it reappears only as a quiet card in
+          My Plan. The calculator itself stays free and unlimited. */}
+      {resultShown && (
+        <View style={{ marginHorizontal: Spacing.lg }}>
+          <SoftPaywallCard
+            variant="result"
+            occupationLabel={prefilledAnzsco ? `ANZSCO ${prefilledAnzsco}` : undefined}
+            onUpgrade={() => setShowPaywall(true)}
+          />
+        </View>
+      )}
 
       {/* Prominent "Share Result" action — generates a branded snapshot card
           (off-screen) and launches the native share sheet. */}
@@ -339,29 +338,19 @@ export default function CalculatorScreen() {
         <Text style={[styles.shareResultBtnText, { color: Colors.primaryDark }]}>Share Result</Text>
       </TouchableOpacity>
 
-      {/* Personalised step-by-step pathway for this user's visa subclass +
-          occupation (if known from the prefilled ANZSCO param). Routes into
-          the existing /visa-journey screen so there's no logic duplication —
-          it already customises the skills-assessment step per assessing
-          authority when an ANZSCO is supplied. */}
+      {/* Personalised step-by-step pathway for this user's visa subclass.
+          In 2.7.0 the visa-journey screen was absorbed into the My Plan
+          tab (VisaJourneySteps component) — this routes there. */}
       <TouchableOpacity
-        onPress={() => {
-          router.push({
-            pathname: '/visa-journey',
-            params: {
-              visa: input.visaSubclass,
-              ...(prefilledAnzsco ? { anzsco: prefilledAnzsco } : {}),
-            },
-          } as any);
-        }}
+        onPress={() => router.push('/watchlist' as any)}
         activeOpacity={0.85}
         accessibilityRole="button"
-        accessibilityLabel="View my step-by-step visa journey"
+        accessibilityLabel="See the step-by-step pathway in My Plan"
         style={[styles.journeyBtn, { backgroundColor: Colors.surface, borderColor: Colors.accent }]}
       >
         <Ionicons name="map-outline" size={18} color={Colors.accent} />
         <Text style={[styles.journeyBtnText, { color: Colors.accent }]}>
-          View My Step-by-Step Visa {input.visaSubclass} Journey
+          See the step-by-step Visa {input.visaSubclass} pathway in My Plan
         </Text>
         <Ionicons name="chevron-forward" size={16} color={Colors.accent} />
       </TouchableOpacity>
@@ -699,8 +688,8 @@ export default function CalculatorScreen() {
       visible={showPaywall}
       onClose={() => setShowPaywall(false)}
       userId={profile?.userId || 'local_user'}
-      title="Unlock Unlimited Calculations"
-        message="You've used your 3 free calculations for this month. Upgrade to Pro for unlimited access and explore the published points rules without limits."
+      title="Migration AU Pro"
+      message="Round alerts for your occupation, unlimited watchlist and full alert history. The points calculator stays free either way."
       feature="calculator"
     />
     </>

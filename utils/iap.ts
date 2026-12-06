@@ -242,6 +242,66 @@ export async function getCustomerInfo(): Promise<CustomerInfo | null> {
 }
 
 /**
+ * Current subscription status for display (Global Release Standard §4):
+ * the app must always be able to show the user whether they are Premium,
+ * the plan they are on (the store's own product title), the date Premium
+ * ends, and whether it will auto-renew — all from RevenueCat customer
+ * info, never hard-coded.
+ */
+export interface SubscriptionStatus {
+  isPremium: boolean;
+  /** Store-provided product title for the active plan (e.g. "Premium Yearly"). */
+  planName: string | null;
+  /** RevenueCat product identifier of the active entitlement. */
+  productId: string | null;
+  /** ISO date the current paid period ends (renewal or expiry). */
+  expirationDate: string | null;
+  /** True if the subscription will renew at expirationDate. */
+  willRenew: boolean | null;
+  /** True while the entitlement is in a free trial / intro period. */
+  isTrialPeriod: boolean;
+}
+
+export async function getSubscriptionStatus(): Promise<SubscriptionStatus> {
+  const empty: SubscriptionStatus = {
+    isPremium: false,
+    planName: null,
+    productId: null,
+    expirationDate: null,
+    willRenew: null,
+    isTrialPeriod: false,
+  };
+  try {
+    const customerInfo = await Purchases.getCustomerInfo();
+    const entitlement: any = customerInfo.entitlements.active[ENTITLEMENT_ID];
+    if (!entitlement) return empty;
+
+    // Resolve the store's own title for the active product from the
+    // current offering so the displayed plan name matches the store.
+    let planName: string | null = null;
+    try {
+      const offering = await getOfferings();
+      const pkg = offering?.availablePackages.find(
+        (p) => p.product.identifier === entitlement.productIdentifier,
+      );
+      planName = pkg?.product.title ?? null;
+    } catch {}
+
+    return {
+      isPremium: true,
+      planName,
+      productId: entitlement.productIdentifier ?? null,
+      expirationDate: entitlement.expirationDate ?? null,
+      willRenew: typeof entitlement.willRenew === 'boolean' ? entitlement.willRenew : null,
+      isTrialPeriod: entitlement.periodType === 'TRIAL',
+    };
+  } catch (err) {
+    console.warn('[IAP] getSubscriptionStatus error:', err);
+    return empty;
+  }
+}
+
+/**
  * Restore purchases (for users reinstalling or on new device)
  * Updates local isPremium flag if entitlement found
  */

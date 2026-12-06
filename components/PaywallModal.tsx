@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -12,9 +12,21 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Colors, Spacing, Radius, FontSize, FontWeight, CategoryColors } from '../constants/theme';
+import { Spacing, Radius, FontSize, FontWeight, FontFamily, CategoryColors } from '../constants/theme';
 import { useColors } from '../constants/ThemeContext';
-import { startFreeTrialIAP, purchaseSubscription, restorePurchases, getFormattedPrice, getYearlySavings, getLifetimeSavings, manageSubscription, syncSubscriptionStatus, getOfferingPlanPrices, getYearlySavingsFromPrices, formatStoreAmount, PlanPrice } from '../utils/iap';
+import {
+  startFreeTrialIAP,
+  purchaseSubscription,
+  restorePurchases,
+  manageSubscription,
+  syncSubscriptionStatus,
+  getOfferingPlanPrices,
+  getSubscriptionStatus,
+  getYearlySavingsFromPrices,
+  formatStoreAmount,
+  PlanPrice,
+  SubscriptionStatus,
+} from '../utils/iap';
 import { openExternalUrl } from '../utils/openExternalUrl';
 import { tap as hapticTap, success as hapticSuccess } from '../utils/haptics';
 
@@ -27,368 +39,459 @@ interface PaywallModalProps {
   feature?: string;
 }
 
-// Streamlined 4 high-value, value-oriented features (choice overload reduction)
+type Cycle = 'monthly' | 'yearly' | 'lifetime';
+
+/**
+ * Itemised benefits — alerts first (the product), Aria last (weakest hook).
+ * Each row states the Premium entitlement AND the free-tier limit beside
+ * it, so the user can see exactly what paying changes (Mo, 6 Dec 2026:
+ * at the moment of purchase it must be unmistakable what they are paying
+ * for and exactly what they get).
+ */
 const BENEFITS = [
   {
-    icon: 'sparkles-outline',
-    title: 'Unlimited Aria AI',
-    text: 'Work through visa scenarios, check partner points and explore published eligibility criteria (Free limited to 3/day)',
+    icon: 'notifications-outline',
+    title: 'Round & state alerts for your occupation',
+    text: 'We check the official sources every few hours on weekdays and alert you when a SkillSelect round runs or a state program you follow opens or changes.',
+    freeNote: 'Free: general updates only',
   },
   {
-    icon: 'notifications-outline',
-    title: 'Round & Quota Alerts',
-    text: 'Get notified when SkillSelect rounds run or your target state opens — we check official sources every few hours on weekdays',
+    icon: 'map-outline',
+    title: 'Unlimited watchlist & pathways',
+    text: 'Track as many occupations, states and visa pathways as you need, side by side.',
+    freeNote: 'Free: 1 watchlist entry',
   },
   {
     icon: 'stats-chart-outline',
-    title: '18-Month Cutoff History',
-    text: 'See the lowest invited scores in past rounds for your ANZSCO — history, not a prediction',
+    title: '18-month cutoff history',
+    text: 'The lowest invited scores in past rounds for your occupation — history, not a prediction.',
+    freeNote: 'Free: latest round only',
   },
   {
-    icon: 'star-outline',
-    title: 'Unlimited Watchlist & Pathways',
-    text: 'Track multiple occupations and state nomination streams simultaneously',
+    icon: 'time-outline',
+    title: 'Full alert history',
+    text: 'Every alert we have sent you, searchable — nothing scrolls away.',
+    freeNote: 'Free: last 7 days',
   },
-];
+  {
+    icon: 'sparkles-outline',
+    title: 'Unlimited Aria AI',
+    text: 'Ask the AI information guide about published visa rules, points and deadlines without a daily cap.',
+    freeNote: 'Free: 3 questions/day',
+  },
+] as const;
 
-const PAYWALL_SUBTITLE =
-  'Get invitation alerts when our checks detect a change, cutoff score history, and unlimited questions to the AI information guide.';
+const FREE_SUMMARY =
+  'Free always includes: migration news headlines, the full points calculator, reference data in Explore, and 1 watchlist entry.';
 
 export function PaywallModal({ visible, onClose, userId, title, message, feature }: PaywallModalProps) {
   const Colors = useColors();
   const [loading, setLoading] = useState(false);
-  const [selectedCycle, setSelectedCycle] = useState<'monthly' | 'yearly' | 'lifetime'>('yearly');
+  const [selectedCycle, setSelectedCycle] = useState<Cycle>('yearly');
+  const [planPrices, setPlanPrices] = useState<{
+    monthly: PlanPrice | null;
+    yearly: PlanPrice | null;
+    lifetime: PlanPrice | null;
+  } | null>(null);
+  const [pricesState, setPricesState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [status, setStatus] = useState<SubscriptionStatus | null>(null);
 
-  const handleStartTrial = async () => {
-    setLoading(true);
+  const isIOS = Platform.OS === 'ios';
+  const storeName = isIOS ? 'the App Store' : 'Google Play';
+
+  // Prices come ONLY from the store offering's localized priceString
+  // (RevenueCat) — never hard-coded (Global Release Standard §3). If the
+  // offering cannot be loaded we show an error + retry, not fake prices.
+  const loadPrices = useCallback(async () => {
+    setPricesState('loading');
     try {
-      const success = await startFreeTrialIAP(userId);
-      if (success) {
-        await syncSubscriptionStatus();
-        onClose();
-      } else { alert('Could not start trial. Please try again.'); }
-    } catch (e: any) { alert('Error starting trial: ' + (e?.message || 'unknown error')); }
-    finally { setLoading(false); }
-  };
+      const [prices, subStatus] = await Promise.all([
+        getOfferingPlanPrices(),
+        getSubscriptionStatus().catch(() => null),
+      ]);
+      if (prices && (prices.monthly || prices.yearly || prices.lifetime)) {
+        setPlanPrices(prices);
+        setPricesState('ready');
+      } else {
+        setPricesState('error');
+      }
+      setStatus(subStatus);
+    } catch {
+      setPricesState('error');
+    }
+  }, []);
 
-  const handlePurchase = async () => {
+  useEffect(() => {
+    if (visible) void loadPrices();
+  }, [visible, loadPrices]);
+
+  const selectedPrice: PlanPrice | null =
+    selectedCycle === 'monthly'
+      ? planPrices?.monthly ?? null
+      : selectedCycle === 'yearly'
+        ? planPrices?.yearly ?? null
+        : planPrices?.lifetime ?? null;
+
+  const yearlyMonthlyEq =
+    planPrices?.yearly
+      ? formatStoreAmount(planPrices.yearly.price / 12, planPrices.yearly.currencyCode)
+      : null;
+  const yearlySavings =
+    planPrices?.monthly && planPrices?.yearly
+      ? getYearlySavingsFromPrices(planPrices.monthly, planPrices.yearly)
+      : null;
+
+  const planName = (cycle: Cycle) =>
+    cycle === 'monthly' ? 'Premium Monthly' : cycle === 'yearly' ? 'Premium Yearly' : 'Premium Lifetime';
+
+  // ── The single purchase action ────────────────────────────────────────
+  // One CTA only, in the sticky footer, labelled for the selected plan.
+  // Yearly goes through the trial entry point (the store applies the
+  // 7-day free-trial intro offer configured on the annual product);
+  // every other plan purchases directly.
+  const handlePrimary = async () => {
     hapticTap();
     setLoading(true);
     try {
+      if (selectedCycle === 'yearly') {
+        const ok = await startFreeTrialIAP(userId);
+        if (ok) {
+          hapticSuccess();
+          await syncSubscriptionStatus();
+          onClose();
+        } else {
+          Alert.alert('Could not start', 'The free trial could not be started. You have not been charged — please try again.');
+        }
+        return;
+      }
       const result = await purchaseSubscription(userId, selectedCycle);
       if (result.success) {
         hapticSuccess();
         await syncSubscriptionStatus();
         onClose();
       } else if (result.cancelled) {
-        // user dismissed sheet — stay silent
+        // user dismissed the store sheet — stay silent
       } else {
-        alert(result.message || 'Purchase failed. Please try again.');
+        Alert.alert('Purchase failed', result.message || 'Please try again. You have not been charged if the purchase did not complete.');
       }
-    } catch (e: any) { alert('Error: ' + (e?.message || 'unknown error')); }
-    finally { setLoading(false); }
-  };
-
-  // Display prices come from the store offering's localized priceString
-  // (RevenueCat) — never from hard-coded amounts. The legacy formatted
-  // prices below are ONLY a fallback for when the offering cannot be
-  // loaded (offline / billing not configured in this build).
-  const [planPrices, setPlanPrices] = useState<{
-    monthly: PlanPrice | null;
-    yearly: PlanPrice | null;
-    lifetime: PlanPrice | null;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!visible) return;
-    let cancelled = false;
-    getOfferingPlanPrices()
-      .then((prices) => { if (!cancelled) setPlanPrices(prices); })
-      .catch(() => { if (!cancelled) setPlanPrices(null); });
-    return () => { cancelled = true; };
-  }, [visible]);
-
-  const monthlyPrice = getFormattedPrice('monthly');
-  const yearlyPrice  = getFormattedPrice('yearly');
-  const lifetimePrice = getFormattedPrice('lifetime');
-
-  const monthlyDisplay  = planPrices?.monthly?.priceString  ?? monthlyPrice.amount;
-  const yearlyDisplay   = planPrices?.yearly?.priceString   ?? yearlyPrice.amount;
-  const lifetimeDisplay = planPrices?.lifetime?.priceString ?? lifetimePrice.amount;
-  // Per-month equivalent of the annual plan, derived from the store price
-  // and formatted in the storefront currency (was a hard-coded "$6.67").
-  const yearlyMonthlyEq = planPrices?.yearly
-    ? formatStoreAmount(planPrices.yearly.price / 12, planPrices.yearly.currencyCode)
-    : '$6.67';
-  const yearlyDiscount =
-    planPrices?.monthly && planPrices?.yearly
-      ? getYearlySavingsFromPrices(planPrices.monthly, planPrices.yearly)
-      : getYearlySavings();
-  const isIOS = Platform.OS === 'ios';
-
-  // Context-specific messaging
-  const getFeatureMessage = () => {
-    switch (feature) {
-      case 'aiMessages':
-        return 'You\'ve reached your free daily limit. Upgrade to Pro for unlimited AI questions.';
-      case 'calculator':
-        return 'Work through the published points rules as often as you like. The free tier allows 3 calculations per month — Premium is unlimited.';
-      case 'anzscoSearches':
-        return 'Find the perfect occupation for your visa. Free tier limits research. Search unlimited occupations.';
-      case 'journey':
-        return 'One visa application? You deserve to track multiple pathways (189, 491, state nomination) simultaneously.';
-      case 'realtimeAlerts':
-        return 'SkillSelect rounds aren\'t run to a fixed public schedule. We check the official sources every few hours on weekdays and alert you when a round or state opening is detected — not in a daily summary.';
-      case 'pdfExport':
-        return 'Export your visa journey as a PDF — keep official records, share with agents, save offline.';
-      default:
-        return message || PAYWALL_SUBTITLE;
+    } catch (e: any) {
+      Alert.alert('Error', e?.message || 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
+  const handleRestore = async () => {
+    hapticTap();
+    setLoading(true);
+    const result = await restorePurchases();
+    setLoading(false);
+    if (result.restored) {
+      hapticSuccess();
+      await syncSubscriptionStatus();
+      onClose();
+    }
+    Alert.alert(result.restored ? 'Restored ✓' : 'Not Found', result.message);
+  };
+
+  const handleManage = async () => {
+    hapticTap();
+    const result = await manageSubscription();
+    if (!result.opened) {
+      Alert.alert('Unable to Open Subscription', result.message);
+    }
+  };
+
+  const ctaLabel = () => {
+    if (!selectedPrice) return 'Loading prices…';
+    if (selectedCycle === 'yearly') return `Start 7-day free trial — then ${selectedPrice.priceString}/yr`;
+    if (selectedCycle === 'monthly') return `Subscribe — ${selectedPrice.priceString}/month`;
+    return `Get Lifetime — ${selectedPrice.priceString} once`;
+  };
+
+  const termsLine = () => {
+    if (selectedCycle === 'lifetime') return 'One-time payment · No renewals · No further charges';
+    if (selectedCycle === 'yearly') return '7 days free · Then auto-renews yearly · Cancel anytime';
+    return 'Auto-renews monthly · Cancel anytime';
+  };
+
+  // Plain-language "what happens" per plan — shown BEFORE purchase.
+  const whatHappens = () => {
+    if (!selectedPrice) return null;
+    const cancel =
+      `Cancel anytime in ${storeName} subscription settings. Cancelling stops the renewal — ` +
+      'you keep Premium until the end of the period you have paid for.';
+    if (selectedCycle === 'yearly') {
+      return `You pay nothing today. If you do not cancel before the 7-day trial ends, ${selectedPrice.priceString} is charged and the plan renews every year until cancelled. ${cancel}`;
+    }
+    if (selectedCycle === 'monthly') {
+      return `${selectedPrice.priceString} is charged today and renews every month until cancelled. ${cancel}`;
+    }
+    return `${selectedPrice.priceString} is charged once, today. There are no renewals and no further charges — Premium stays active on this account.`;
+  };
+
+  const getFeatureMessage = () => {
+    switch (feature) {
+      case 'aiMessages':
+        return 'You\'ve reached your free daily limit for Aria questions. Here is exactly what Premium changes:';
+      case 'calculator':
+        return 'The points calculator itself is free, as often as you like. Premium adds the tracking and alerts around your score:';
+      case 'anzscoSearches':
+        return 'Free research is limited each month. Here is exactly what Premium changes:';
+      case 'journey':
+        return 'One pathway is free. Track multiple occupations, states and visa journeys at the same time with Premium:';
+      case 'realtimeAlerts':
+        return 'SkillSelect rounds are not run to a fixed public schedule. Premium alerts you when our checks detect a round or a state opening:';
+      case 'pdfExport':
+        return 'Export your tracked pathways and watchlist as a PDF record with Premium:';
+      default:
+        return message || 'Here is exactly what Premium includes — and what stays free:';
+    }
+  };
+
+  const renderPlanRow = (cycle: Cycle) => {
+    const price = planPrices?.[cycle === 'yearly' ? 'yearly' : cycle] ?? null;
+    if (pricesState === 'ready' && !price) return null; // plan not in the offering — don't invent it
+    const selected = selectedCycle === cycle;
+    return (
+      <TouchableOpacity
+        key={cycle}
+        style={[
+          styles.planRow,
+          { backgroundColor: Colors.surface, borderColor: Colors.border },
+          selected && { borderColor: Colors.secondary, backgroundColor: `${Colors.secondary}12` },
+        ]}
+        onPress={() => { hapticTap(); setSelectedCycle(cycle); }}
+        activeOpacity={0.8}
+        accessibilityRole="radio"
+        accessibilityState={{ selected }}
+        accessibilityLabel={planName(cycle)}
+      >
+        <View style={{ flex: 1 }}>
+          <View style={styles.planNameRow}>
+            <Text style={[styles.planName, { color: Colors.textPrimary }]}>{planName(cycle)}</Text>
+            {cycle === 'yearly' && (
+              <View style={[styles.trialBadge, { backgroundColor: Colors.secondary }]}>
+                <Text style={[styles.trialBadgeText, { color: Colors.primaryDark }]}>7-DAY FREE TRIAL</Text>
+              </View>
+            )}
+          </View>
+          {pricesState === 'loading' ? (
+            <Text style={[styles.planSub, { color: Colors.textMuted }]}>Loading store price…</Text>
+          ) : price ? (
+            <>
+              <Text style={[styles.planPrice, { color: Colors.textPrimary }]}>
+                {price.priceString}
+                <Text style={[styles.planPeriod, { color: Colors.textMuted }]}>
+                  {cycle === 'monthly' ? ' /month' : cycle === 'yearly' ? ' /year' : ' one-time'}
+                </Text>
+              </Text>
+              {cycle === 'yearly' && yearlyMonthlyEq ? (
+                <Text style={[styles.planSub, { color: Colors.textMuted }]}>
+                  {yearlyMonthlyEq}/month, billed yearly
+                  {yearlySavings && yearlySavings.percent > 0
+                    ? ` · Save ${yearlySavings.percent}% vs monthly`
+                    : ''}
+                </Text>
+              ) : null}
+              {cycle === 'monthly' ? (
+                <Text style={[styles.planSub, { color: Colors.textMuted }]}>Billed monthly · renews until cancelled</Text>
+              ) : null}
+              {cycle === 'lifetime' ? (
+                <Text style={[styles.planSub, { color: Colors.textMuted }]}>Single payment · never renews</Text>
+              ) : null}
+            </>
+          ) : null}
+        </View>
+        <Ionicons
+          name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+          size={24}
+          color={selected ? Colors.secondary : Colors.textMuted}
+        />
+      </TouchableOpacity>
+    );
+  };
+
+  const endDateLabel = status?.expirationDate
+    ? new Date(status.expirationDate).toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : null;
+
   return (
     <Modal visible={visible} transparent animationType="slide">
-      <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.6)' }]}>
+      <View style={styles.backdrop}>
         <View style={[styles.modal, { backgroundColor: Colors.background }]}>
-          {/* Handle bar */}
           <View style={[styles.handle, { backgroundColor: Colors.divider }]} />
-
-          {/* Close */}
-          <TouchableOpacity style={[styles.closeBtn, { backgroundColor: Colors.surface }]} onPress={onClose}>
+          <TouchableOpacity
+            style={[styles.closeBtn, { backgroundColor: Colors.surface }]}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
             <Ionicons name="close" size={20} color={Colors.textMuted} />
           </TouchableOpacity>
 
           <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} bounces={false}>
-            {/* Hero */}
+            {/* Hero — outcome first, brand colours (navy/gold) */}
             <View style={styles.hero}>
-              <LinearGradient colors={['#3D1F8A', '#5B2D9E']} style={styles.heroIcon}>
-                <Ionicons name="star" size={32} color={Colors.secondary} />
-              </LinearGradient>
+              <View style={[styles.heroIcon, { backgroundColor: Colors.primary }]}>
+                <Ionicons name="map" size={30} color={Colors.secondary} />
+              </View>
               <Text style={[styles.heroTitle, { color: Colors.textPrimary }]}>{title}</Text>
               <Text style={[styles.heroSub, { color: Colors.textSecondary }]}>{getFeatureMessage()}</Text>
             </View>
 
-            {/* Plan selector */}
-            <View style={styles.planRow}>
-              {/* Monthly */}
-              <TouchableOpacity
-                style={[
-                  styles.planCard,
-                  { backgroundColor: Colors.surface, borderColor: Colors.border },
-                  selectedCycle === 'monthly' && { backgroundColor: `${Colors.secondary}12`, borderColor: Colors.secondary },
-                ]}
-                onPress={() => { hapticTap(); setSelectedCycle('monthly'); }}
-                activeOpacity={0.8}
-              >
-                {selectedCycle === 'monthly' && (
-                  <View style={styles.planCheck}>
-                    <Ionicons name="checkmark-circle" size={18} color={Colors.secondary} />
-                  </View>
-                )}
-                <Text style={[styles.planCycle, { color: Colors.textMuted }, selectedCycle === 'monthly' && styles.planCycleActive]}>Monthly</Text>
-                <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'monthly' && styles.planPriceActive]} numberOfLines={2}>
-                  {monthlyDisplay}
-                </Text>
-                <Text style={[styles.planSub, { color: Colors.textMuted }]}>/month</Text>
-              </TouchableOpacity>
-
-              {/* Yearly — most popular with price anchoring */}
-              <TouchableOpacity
-                style={[
-                  styles.planCard,
-                  styles.planCardYearly,
-                  { backgroundColor: Colors.surface, borderColor: Colors.border },
-                  selectedCycle === 'yearly' && { backgroundColor: `${Colors.secondary}12`, borderColor: Colors.secondary },
-                ]}
-                onPress={() => { hapticTap(); setSelectedCycle('yearly'); }}
-                activeOpacity={0.8}
-              >
-                <View style={styles.badgeWrap} pointerEvents="none">
-                  <View style={[styles.saveBadge, { backgroundColor: Colors.secondary }]}>
-                    <Text style={[styles.saveBadgeText, { color: Colors.primaryDark }]} numberOfLines={1}>SAVE {yearlyDiscount.percent}%</Text>
-                  </View>
+            {status?.isPremium ? (
+              /* ── Already Premium: show the subscription itself ─────── */
+              <View style={[styles.statusCard, { backgroundColor: Colors.surface, borderColor: Colors.secondary }]}>
+                <View style={styles.statusRow}>
+                  <Ionicons name="checkmark-circle" size={22} color={Colors.secondary} />
+                  <Text style={[styles.statusTitle, { color: Colors.textPrimary }]}>You are Premium</Text>
                 </View>
-                {selectedCycle === 'yearly' && (
-                  <View style={styles.planCheck}>
-                    <Ionicons name="checkmark-circle" size={18} color={Colors.secondary} />
-                  </View>
-                )}
-                <Text style={[styles.planCycle, { color: Colors.textMuted }, selectedCycle === 'yearly' && styles.planCycleActive]}>Yearly</Text>
-                {/* Price anchoring: show monthly equivalent prominently */}
-                <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'yearly' && styles.planPriceActive]} numberOfLines={2}>
-                  {yearlyMonthlyEq}
+                <Text style={[styles.statusLine, { color: Colors.textSecondary }]}>
+                  Plan: {status.planName || 'Premium'}
+                  {status.isTrialPeriod ? ' (free trial)' : ''}
                 </Text>
-                <Text style={[styles.planSub, { color: Colors.textMuted }]}>/month</Text>
-                <Text style={[styles.planBilled, { color: Colors.textMuted }]}>(Billed {yearlyDisplay}/yr)</Text>
-              </TouchableOpacity>
-
-              {/* Lifetime — ultimate choice */}
-              <TouchableOpacity
-                style={[
-                  styles.planCard,
-                  { backgroundColor: Colors.surface, borderColor: Colors.border },
-                  selectedCycle === 'lifetime' && { backgroundColor: `${Colors.secondary}12`, borderColor: Colors.secondary },
-                ]}
-                onPress={() => { hapticTap(); setSelectedCycle('lifetime'); }}
-                activeOpacity={0.8}
-              >
-                <View style={styles.badgeWrap} pointerEvents="none">
-                  <View style={[styles.saveBadge, styles.lifetimeBadge, { backgroundColor: Colors.secondary }]}>
-                    <Text style={[styles.saveBadgeText, { color: Colors.primaryDark }]} numberOfLines={1}>BEST DEAL</Text>
-                  </View>
+                {endDateLabel ? (
+                  <Text style={[styles.statusLine, { color: Colors.textSecondary }]}>
+                    {status.willRenew
+                      ? `Renews on ${endDateLabel} — Premium continues after that date while the subscription is active.`
+                      : `Premium ends on ${endDateLabel}. It will not renew.`}
+                  </Text>
+                ) : null}
+                <TouchableOpacity
+                  style={[styles.manageBtn, { borderColor: Colors.border }]}
+                  onPress={handleManage}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.manageBtnText, { color: Colors.textPrimary }]}>
+                    Manage in {storeName}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <>
+                {/* ── What you get — itemised, above everything else ── */}
+                <View style={[styles.benefits, { borderColor: Colors.border, backgroundColor: Colors.surface }]}>
+                  {BENEFITS.map(({ icon, title: bTitle, text, freeNote }) => (
+                    <View key={bTitle} style={styles.benefitRow}>
+                      <View style={[styles.benefitIcon, { backgroundColor: `${Colors.secondary}15` }]}>
+                        <Ionicons name={icon as any} size={15} color={Colors.secondary} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.benefitTitle, { color: Colors.textPrimary }]}>{bTitle}</Text>
+                        <Text style={[styles.benefitText, { color: Colors.textSecondary }]}>{text}</Text>
+                        <Text style={[styles.freeNote, { color: Colors.textMuted }]}>{freeNote}</Text>
+                      </View>
+                    </View>
+                  ))}
                 </View>
-                {selectedCycle === 'lifetime' && (
-                  <View style={styles.planCheck}>
-                    <Ionicons name="checkmark-circle" size={18} color={Colors.secondary} />
+                <Text style={[styles.freeSummary, { color: Colors.textMuted }]}>{FREE_SUMMARY}</Text>
+
+                {/* ── Plans — prices only from the store ─────────────── */}
+                <Text style={[styles.sectionLabel, { color: Colors.textMuted }]}>Choose your plan</Text>
+                {pricesState === 'error' ? (
+                  <View style={[styles.errorCard, { borderColor: Colors.border, backgroundColor: Colors.surface }]}>
+                    <Ionicons name="cloud-offline-outline" size={22} color={Colors.textMuted} />
+                    <Text style={[styles.errorText, { color: Colors.textSecondary }]}>
+                      We couldn't load the store prices, so we won't show you a price we can't guarantee. Check your connection and try again.
+                    </Text>
+                    <TouchableOpacity
+                      style={[styles.retryBtn, { borderColor: Colors.secondary }]}
+                      onPress={() => void loadPrices()}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.retryText, { color: Colors.secondary }]}>Retry</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <View style={styles.planList}>
+                    {renderPlanRow('yearly')}
+                    {renderPlanRow('monthly')}
+                    {renderPlanRow('lifetime')}
                   </View>
                 )}
-                <Text style={[styles.planCycle, { color: Colors.textMuted }, selectedCycle === 'lifetime' && styles.planCycleActive]}>Lifetime</Text>
-                <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'lifetime' && styles.planPriceActive]} numberOfLines={2}>
-                  {lifetimeDisplay}
-                </Text>
-                <Text style={[styles.planSub, { color: Colors.textMuted }]}>one time</Text>
+
+                {/* ── What happens next — plain language, pre-purchase ── */}
+                {pricesState === 'ready' && whatHappens() ? (
+                  <View style={[styles.whatHappens, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
+                    <View style={styles.whatHappensHead}>
+                      <Ionicons name="receipt-outline" size={15} color={Colors.accent} />
+                      <Text style={[styles.whatHappensTitle, { color: Colors.textPrimary }]}>
+                        What happens with {planName(selectedCycle)}
+                      </Text>
+                    </View>
+                    <Text style={[styles.whatHappensText, { color: Colors.textSecondary }]}>{whatHappens()}</Text>
+                  </View>
+                ) : null}
+              </>
+            )}
+
+            {/* Subscription links */}
+            <View style={styles.legalLinks}>
+              <TouchableOpacity onPress={handleRestore} accessibilityRole="button">
+                <Text style={[styles.legalLinkText, { color: Colors.accent }]}>Restore Purchases</Text>
+              </TouchableOpacity>
+              <Text style={[styles.legalSeparator, { color: Colors.textMuted }]}>·</Text>
+              <TouchableOpacity onPress={() => void openExternalUrl('https://jsmglobal.xyz/migration-privacy.html')} accessibilityRole="button">
+                <Text style={[styles.legalLinkText, { color: Colors.textPrimary }]}>Privacy Policy</Text>
+              </TouchableOpacity>
+              {isIOS && (
+                <>
+                  <Text style={[styles.legalSeparator, { color: Colors.textMuted }]}>·</Text>
+                  <TouchableOpacity onPress={() => void openExternalUrl('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')} accessibilityRole="button">
+                    <Text style={[styles.legalLinkText, { color: Colors.textPrimary }]}>Terms of Use (EULA)</Text>
+                  </TouchableOpacity>
+                </>
+              )}
+              <Text style={[styles.legalSeparator, { color: Colors.textMuted }]}>·</Text>
+              <TouchableOpacity onPress={handleManage} accessibilityRole="button">
+                <Text style={[styles.legalLinkText, { color: Colors.textPrimary }]}>Manage Subscriptions</Text>
               </TouchableOpacity>
             </View>
 
-            {/* CTAs — above the fold */}
-            <View style={styles.actions}>
-              {/* Trial CTA — annual plan hero: 7-day free trial via the
-                  store-configured intro offer on the annual package. */}
-              {selectedCycle === 'yearly' && (
-                <TouchableOpacity
-                  style={styles.primaryBtn}
-                  onPress={handleStartTrial}
-                  disabled={loading}
-                  activeOpacity={0.85}
-                >
-                  <LinearGradient
-                    colors={[Colors.secondary, CategoryColors.amber]}
-                    start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-                    style={styles.primaryBtnGrad}
-                  >
-                    {loading ? (
-                      <ActivityIndicator color={Colors.primaryDark} />
-                    ) : (
-                      <>
-                        <View style={styles.btnIcon}>
-                          <Ionicons name="gift-outline" size={18} color={Colors.primaryDark} />
-                        </View>
-                        <Text style={[styles.primaryBtnText, { color: Colors.primaryDark }]}>
-                          Start 7-day free trial — then {yearlyDisplay}/yr
-                        </Text>
-                      </>
-                    )}
-                  </LinearGradient>
-                </TouchableOpacity>
-              )}
-              {/* Primary: Subscribe (highlighted) */}
+            {/* Legal line — last, small (benefits sit above it) */}
+            <Text style={[styles.legalLine, { color: Colors.textMuted }]}>
+              General information from official sources only — not migration advice. For advice about your situation, consult a registered migration agent (OMARA register).
+            </Text>
+            <View style={{ height: Spacing.lg }} />
+          </ScrollView>
+
+          {/* ── Sticky footer: ONE primary CTA, always reachable ─────── */}
+          {!status?.isPremium && (
+            <View style={[styles.footer, { borderTopColor: Colors.border, backgroundColor: Colors.background }]}>
               <TouchableOpacity
-                style={styles.primaryBtn}
-                onPress={handlePurchase}
-                disabled={loading}
+                style={[styles.primaryBtn, (loading || pricesState !== 'ready' || !selectedPrice) && styles.primaryBtnDisabled]}
+                onPress={handlePrimary}
+                disabled={loading || pricesState !== 'ready' || !selectedPrice}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={ctaLabel()}
               >
                 <LinearGradient
                   colors={[Colors.secondary, CategoryColors.amber]}
-                  start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
                   style={styles.primaryBtnGrad}
                 >
                   {loading ? (
                     <ActivityIndicator color={Colors.primaryDark} />
                   ) : (
-                    <>
-                      <View style={styles.btnIcon}>
-                        <Ionicons name="flash" size={18} color={Colors.primaryDark} />
-                      </View>
-                      <Text style={[styles.primaryBtnText, { color: Colors.primaryDark }]}>
-                        {selectedCycle === 'lifetime'
-                          ? `Get Lifetime Access — ${lifetimeDisplay}`
-                          : selectedCycle === 'monthly' 
-                            ? `Subscribe — ${monthlyDisplay}/mo`
-                            : `Subscribe — ${yearlyMonthlyEq}/mo`}
-                      </Text>
-                    </>
+                    <Text style={[styles.primaryBtnText, { color: Colors.primaryDark }]}>{ctaLabel()}</Text>
                   )}
                 </LinearGradient>
               </TouchableOpacity>
-            </View>
-
-            {/* Trust badge & fine print */}
-            <View style={styles.trustSection}>
-              <View style={styles.trustBadgeRow}>
-                <Ionicons name="lock-closed" size={12} color={Colors.textMuted} />
-                <Text style={[styles.trustBadge, { color: Colors.textMuted }]}>
-                  Secure payment · Cancel anytime in {isIOS ? 'App Store' : 'Google Play'}
+              <View style={styles.footerTermsRow}>
+                <Ionicons name="lock-closed" size={11} color={Colors.textMuted} />
+                <Text style={[styles.footerTerms, { color: Colors.textMuted }]}>
+                  Secure payment via {storeName} · {termsLine()}
                 </Text>
               </View>
-              <Text style={[styles.fineprint, { color: Colors.textMuted }]}>
-                {selectedCycle === 'lifetime'
-                  ? `One-time payment · No recurring charges`
-                  : selectedCycle === 'yearly'
-                    ? `Billed annually at ${yearlyDisplay} · Auto-renews`
-                    : `${monthlyDisplay}/month · Auto-renews`}
-              </Text>
-              <Text style={[styles.fineprint, { color: Colors.textMuted }]}>
-                General information from official sources only — not migration advice. For advice about your situation, consult a registered migration agent (OMARA register).
-              </Text>
             </View>
-
-            {/* Subscription legal links */}
-            <View style={styles.legalLinks}>
-              <TouchableOpacity onPress={async () => {
-                hapticTap();
-                setLoading(true);
-                const result = await restorePurchases();
-                setLoading(false);
-                if (result.restored) { hapticSuccess(); await syncSubscriptionStatus(); onClose(); }
-                Alert.alert(result.restored ? 'Restored ✓' : 'Not Found', result.message);
-              }}>
-                <Text style={[styles.legalLinkText, {color: Colors.accent}]}>Restore Purchases</Text>
-              </TouchableOpacity>
-              <Text style={[styles.legalSeparator, {color: Colors.textPrimary}]}>·</Text>
-              <TouchableOpacity onPress={() => void openExternalUrl('https://jsmglobal.xyz/migration-privacy.html')}>
-                <Text style={[styles.legalLinkText, {color: Colors.textPrimary}]}>Privacy Policy</Text>
-              </TouchableOpacity>
-              {isIOS && (
-                <>
-                  <Text style={[styles.legalSeparator, {color: Colors.textPrimary}]}>·</Text>
-                  <TouchableOpacity onPress={() => void openExternalUrl('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')}>
-                    <Text style={[styles.legalLinkText, {color: Colors.textPrimary}]}>Terms of Use (EULA)</Text>
-                  </TouchableOpacity>
-                </>
-              )}
-              <Text style={[styles.legalSeparator, {color: Colors.textPrimary}]}>·</Text>
-              <TouchableOpacity onPress={async () => {
-                hapticTap();
-                const result = await manageSubscription();
-                if (!result.opened) {
-                  Alert.alert('Unable to Open Subscription', result.message);
-                }
-              }}>
-                <Text style={[styles.legalLinkText, {color: Colors.textPrimary}]}>Manage Subscriptions</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Benefits — below the fold as supporting detail */}
-            <View style={styles.benefitsDivider}>
-              <View style={[styles.benefitsDividerLine, { backgroundColor: Colors.border }]} />
-              <Text style={[styles.benefitsDividerText, { color: Colors.textMuted }]}>What you get</Text>
-              <View style={[styles.benefitsDividerLine, { backgroundColor: Colors.border }]} />
-            </View>
-            <View style={[styles.benefits, { borderColor: Colors.border }]}>
-              {BENEFITS.map(({ icon, title, text }) => (
-                <View key={title} style={styles.benefitRow}>
-                  <View style={[styles.benefitIcon, { backgroundColor: `${Colors.secondary}15` }]}>
-                    <Ionicons name={icon as any} size={14} color={Colors.secondary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.benefitTitle, { color: Colors.textPrimary }]}>{title}</Text>
-                    <Text style={[styles.benefitText, { color: Colors.textSecondary }]}>{text}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
+          )}
         </View>
       </View>
     </Modal>
@@ -398,7 +501,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.75)',
+    backgroundColor: 'rgba(0,0,0,0.65)',
     justifyContent: 'flex-end',
   },
   modal: {
@@ -406,42 +509,32 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
-    paddingBottom: 48,
-    maxHeight: '92%',
+    maxHeight: '94%',
   },
   handle: {
-    width: 40, height: 4,
+    width: 40,
+    height: 4,
     borderRadius: 2,
     alignSelf: 'center',
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.md,
   },
   closeBtn: {
     position: 'absolute',
-    top: Spacing.xl,
+    top: Spacing.lg,
     right: Spacing.lg,
     zIndex: 10,
-    width: 32, height: 32,
+    width: 32,
+    height: 32,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  /* Social Proof */
-  socialProof: {
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    marginBottom: Spacing.xs,
-  },
-  socialProofText: {
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.medium,
-    textAlign: 'center',
-  },
-
   /* Hero */
-  hero: { alignItems: 'center', paddingTop: Spacing.sm, paddingBottom: Spacing.md },
+  hero: { alignItems: 'center', paddingTop: Spacing.xs, paddingBottom: Spacing.md },
   heroIcon: {
-    width: 52, height: 52,
+    width: 52,
+    height: 52,
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
@@ -449,214 +542,173 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontSize: FontSize.lg,
+    fontFamily: FontFamily.extraBold,
     fontWeight: FontWeight.extraBold,
     textAlign: 'center',
     marginBottom: Spacing.xs,
   },
   heroSub: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.regular,
     textAlign: 'center',
-    lineHeight: 18,
-    paddingHorizontal: Spacing.xl,
+    lineHeight: 19,
+    paddingHorizontal: Spacing.md,
   },
 
-  /* Plan cards */
-  planRow: {
-    flexDirection: 'row',
-    gap: Spacing.md,
+  /* Already-premium status */
+  statusCard: {
+    borderRadius: Radius.xl,
+    borderWidth: 1.5,
+    padding: Spacing.lg,
+    gap: Spacing.xs,
     marginBottom: Spacing.md,
   },
-  planCard: {
-    flex: 1,
-    borderRadius: Radius.xl,
-    borderWidth: 2,
-    padding: Spacing.sm,
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  statusTitle: { fontSize: FontSize.md, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
+  statusLine: { fontSize: FontSize.sm, fontFamily: FontFamily.regular, lineHeight: 19 },
+  manageBtn: {
+    marginTop: Spacing.sm,
+    borderWidth: 1,
+    borderRadius: Radius.lg,
+    paddingVertical: Spacing.md,
     alignItems: 'center',
-    paddingTop: Spacing.xl,
-    position: 'relative',
-    minHeight: 110,
-    justifyContent: 'center',
   },
-  planCardYearly: {
-  },
-  planCardActive: {},
-  planCheck: {
-    position: 'absolute',
-    top: Spacing.sm,
-    right: Spacing.sm,
-  },
-  badgeWrap: {
-    position: 'absolute',
-    top: -10,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 2,
-  },
-  saveBadge: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 3,
-    borderRadius: Radius.full,
-    maxWidth: '95%',
-  },
-  lifetimeBadge: {
-  },
-  saveBadgeText: {
-    fontSize: 10,
-    fontWeight: FontWeight.bold,
-    letterSpacing: 0.4,
-  },
-  planCycle: {
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.semiBold,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    marginBottom: 2,
-  },
-  planCycleActive: { },
-  planPrice: {
-    // Prices must NEVER ellipsize: no flexShrink, no single-line clamp —
-    // the text may wrap ("AUD" / "$199.99") inside the narrow plan card.
-    fontSize: FontSize.lg,
-    fontWeight: FontWeight.extraBold,
-    flexShrink: 0,
-    textAlign: 'center',
-    width: '100%',
-  },
-  planPriceActive: { },
-  planSub: {
-    fontSize: 10,
-    marginTop: 1,
-  },
-  planBilled: {
-    fontSize: 9,
-    marginTop: 2,
-    opacity: 0.8,
-  },
+  manageBtnText: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
 
   /* Benefits */
-  benefitsDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    marginTop: Spacing.lg,
-    marginBottom: Spacing.md,
-  },
-  benefitsDividerLine: {
-    flex: 1,
-    height: 1,
-  },
-  benefitsDividerText: {
-    fontSize: FontSize.xs,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
   benefits: {
     borderRadius: Radius.xl,
     borderWidth: 1,
     padding: Spacing.md,
-    gap: Spacing.sm,
-    marginBottom: Spacing.xl,
+    gap: Spacing.md,
+    marginBottom: Spacing.sm,
   },
-  benefitRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.sm,
-  },
+  benefitRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
   benefitIcon: {
-    width: 24, height: 24,
-    borderRadius: 6,
+    width: 26,
+    height: 26,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
   },
-  benefitTitle: {
+  benefitTitle: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold, marginBottom: 2 },
+  benefitText: { fontSize: FontSize.xs, fontFamily: FontFamily.regular, lineHeight: 17 },
+  freeNote: { fontSize: FontSize.xs, fontFamily: FontFamily.medium, marginTop: 2 },
+  freeSummary: {
     fontSize: FontSize.xs,
-    fontWeight: FontWeight.semiBold,
-    marginBottom: 2,
-  },
-  benefitText: {
-    flex: 1,
-    fontSize: FontSize.xs,
-    lineHeight: 17,
+    fontFamily: FontFamily.regular,
+    lineHeight: 16,
+    marginBottom: Spacing.lg,
+    paddingHorizontal: Spacing.xs,
   },
 
-  /* Actions */
-  actions: { gap: Spacing.sm, marginBottom: Spacing.sm },
-  primaryBtn: {
-    borderRadius: Radius.lg,
-    overflow: 'hidden',
+  /* Plans */
+  sectionLabel: {
+    fontSize: FontSize.xs,
+    fontFamily: FontFamily.semiBold,
+    fontWeight: FontWeight.semiBold,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: Spacing.sm,
   },
-  primaryBtnGrad: {
+  planList: { gap: Spacing.sm, marginBottom: Spacing.md },
+  planRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: Spacing.md,
+    borderRadius: Radius.xl,
+    borderWidth: 2,
+    padding: Spacing.md,
+  },
+  planNameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, flexWrap: 'wrap' },
+  planName: { fontSize: FontSize.md, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
+  trialBadge: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+  },
+  trialBadgeText: { fontSize: 9, fontFamily: FontFamily.extraBold, fontWeight: FontWeight.extraBold, letterSpacing: 0.5 },
+  planPrice: { fontSize: FontSize.xl, fontFamily: FontFamily.extraBold, fontWeight: FontWeight.extraBold, marginTop: 2 },
+  planPeriod: { fontSize: FontSize.sm, fontFamily: FontFamily.regular },
+  planSub: { fontSize: FontSize.xs, fontFamily: FontFamily.regular, marginTop: 2 },
+  errorCard: {
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    padding: Spacing.lg,
+    alignItems: 'center',
     gap: Spacing.sm,
-    paddingVertical: Spacing.md + 4,
-    // Horizontal padding keeps the icon and text off the button edges;
-    // without it the trial CTA ran edge-to-edge and clipped its icon.
-    paddingHorizontal: Spacing.lg,
+    marginBottom: Spacing.md,
   },
-  btnIcon: { flexShrink: 0 },
-  primaryBtnText: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
-    // Shrink-and-wrap (never single-line-clipped): long CTA strings that
-    // embed a price wrap to a second line instead of running off the edge.
-    flexShrink: 1,
-    minWidth: 0,
-    textAlign: 'center',
-  },
-  secondaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.xs,
-    borderRadius: Radius.lg,
+  errorText: { fontSize: FontSize.sm, fontFamily: FontFamily.regular, textAlign: 'center', lineHeight: 19 },
+  retryBtn: {
     borderWidth: 1.5,
-    paddingVertical: Spacing.md,
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.sm,
   },
-  secondaryBtnText: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.semiBold,
-  },
+  retryText: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
 
-  /* Trust & Fine print */
-  trustSection: {
-    alignItems: 'center',
-    gap: 4,
-    marginBottom: Spacing.xs,
+  /* What happens */
+  whatHappens: {
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
   },
-  trustBadge: {
-    fontSize: FontSize.xs,
-    textAlign: 'center',
-  },
-  trustBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  fineprint: {
-    fontSize: 10,
-    textAlign: 'center',
-    lineHeight: 14,
-  },
+  whatHappensHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  whatHappensTitle: { fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+  whatHappensText: { fontSize: FontSize.xs, fontFamily: FontFamily.regular, lineHeight: 17 },
+
+  /* Links + legal */
   legalLinks: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: Spacing.sm,
     flexWrap: 'wrap',
+    marginTop: Spacing.xs,
   },
-  legalLinkText: {
-    fontSize: FontSize.xs,
-    textDecorationLine: 'underline',
+  legalLinkText: { fontSize: FontSize.xs, textDecorationLine: 'underline' },
+  legalSeparator: { fontSize: FontSize.xs, marginHorizontal: 6 },
+  legalLine: {
+    fontSize: 10,
+    fontFamily: FontFamily.regular,
+    textAlign: 'center',
+    lineHeight: 14,
+    marginTop: Spacing.md,
+    paddingHorizontal: Spacing.sm,
   },
-  legalSeparator: {
-    fontSize: FontSize.xs,
-    marginHorizontal: 6,
+
+  /* Sticky footer CTA */
+  footer: {
+    borderTopWidth: 1,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.xl,
   },
+  primaryBtn: { borderRadius: Radius.lg, overflow: 'hidden' },
+  primaryBtnDisabled: { opacity: 0.55 },
+  primaryBtnGrad: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Spacing.md + 4,
+    paddingHorizontal: Spacing.lg,
+    minHeight: 52,
+  },
+  primaryBtnText: {
+    fontSize: FontSize.md,
+    fontFamily: FontFamily.bold,
+    fontWeight: FontWeight.bold,
+    textAlign: 'center',
+    flexShrink: 1,
+  },
+  footerTermsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    marginTop: Spacing.sm,
+  },
+  footerTerms: { fontSize: FontSize.xs, fontFamily: FontFamily.regular, textAlign: 'center' },
 });
 
 export default PaywallModal;
