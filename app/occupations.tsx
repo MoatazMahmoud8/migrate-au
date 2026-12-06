@@ -1304,7 +1304,7 @@ export default function OccupationsScreen() {
   const Colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ state?: string; q?: string }>();
+  const params = useLocalSearchParams<{ state?: string; q?: string; anzsco?: string }>();
 
   const [items, setItems] = useState<SkilledOccupation[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -1323,6 +1323,40 @@ export default function OccupationsScreen() {
     return (STATE_CODES as string[]).includes(p) ? (p as StateCode) : 'All';
   });
   const [selected, setSelected] = useState<SkilledOccupation | null>(null);
+
+  // Deep link from an occupation-change notification: the notification's
+  // data payload carries the ANZSCO code (see utils/notificationNavigation).
+  // Once the list has loaded, open that occupation's detail directly —
+  // previously the param was ignored and the tap landed on the list.
+  const deepLinkedAnzscoRef = useRef<string | null>(null);
+  // Set once the first (cached) list paint lands — the loaded signal the
+  // guard branch expressed via `snapshotDate`, which the 2.7 occupations
+  // clean-up removed; a ref is the equivalent without re-renders.
+  const listLoadedRef = useRef(false);
+  useEffect(() => {
+    const code = (params.anzsco ?? '').toString().trim();
+    if (code) deepLinkedAnzscoRef.current = code;
+  }, [params.anzsco]);
+  useEffect(() => {
+    const code = deepLinkedAnzscoRef.current;
+    if (!code || items.length === 0) return;
+    const match = items.find((o) => o.anzsco === code);
+    if (match) {
+      deepLinkedAnzscoRef.current = null; // consume once
+      setSelected(match);
+      setExpandedState(getDefaultEligibleState(match));
+      setSelectedFederalVisa(null);
+      router.setParams({ anzsco: undefined });
+    } else if (listLoadedRef.current) {
+      // Data has loaded and the occupation is not in the current list —
+      // the common case for a "removed from list" notification. Land the
+      // user on a search for that code instead of the unfiltered list, so
+      // the tap still answers "what happened to this occupation?".
+      deepLinkedAnzscoRef.current = null; // consume once
+      setQuery(code);
+      router.setParams({ anzsco: undefined });
+    }
+  }, [items]);
   const shareCardRef = useRef<View>(null);
 
   // ── Swipe-down-to-dismiss for the detail modal's drag handle ────────────
@@ -1450,6 +1484,7 @@ export default function OccupationsScreen() {
       ]);
       const quickFinal = normalizeOccupationAuthorities(deduplicateOccupations(cachedSnap.items));
       setItems(quickFinal);
+      listLoadedRef.current = true;
       setProfile(p);
       setSavedAnzsco(p.anzscoCode ?? '');
       populateFromMergedDB(quickFinal);
@@ -1471,20 +1506,17 @@ export default function OccupationsScreen() {
   const handleSetOccupation = async (o: SkilledOccupation) => {
     if (!profile) return;
 
-    // Check if user has exceeded ANZSCO search limit
-    if (hasExceededLimit('anzscoSearches', profile)) {
-      setShowPaywall(true);
-      return;
-    }
-
+    // D13 fix (full tester sweep): the old code consumed an "ANZSCO
+    // search" credit on every Set/Unset tap — searching/filtering was
+    // never counted, and UNSETTING your own occupation burned a credit
+    // and could paywall you. Setting your occupation is free reference
+    // interaction under the approved free/paid split, so there is no
+    // usage gate here at all any more.
     const code = savedAnzsco === o.anzsco ? '' : o.anzsco;
-    // Merge the new anzsco code with the incremented usage in a single object
-    // so the persisted save doesn't lose either write.
-    const incremented = incrementUsage('anzscoSearches', profile);
-    const nextProfile = { ...incremented, anzscoCode: code };
+    const nextProfile = { ...profile, anzscoCode: code };
     setProfile(nextProfile);
     setSavedAnzsco(code);
-    await saveProfile({ anzscoCode: code, usageLimits: incremented.usageLimits });
+    await saveProfile({ anzscoCode: code });
 
     hapticSuccess();
     if (code) { recordEngagement('saved_anzsco'); }
