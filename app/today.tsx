@@ -246,7 +246,6 @@ export default function TodayScreen() {
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [feed, setFeed] = useState<FeedItem[]>([]);
-  const [streak, setStreak] = useState(0);
   const [calcInput, setCalcInput] = useState<PointsInput | null>(null);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -257,13 +256,14 @@ export default function TodayScreen() {
 
   const loadStatic = useCallback(async () => {
     try {
-      const [p, s, calcJson] = await Promise.all([
+      const [p, , calcJson] = await Promise.all([
         getProfile(),
+        // Streak days are still recorded (the util persists them) but no
+        // longer displayed anywhere — 2.7.0 removed the streak pill.
         tickStreak(),
         AsyncStorage.getItem(CALC_STORAGE_KEY).catch(() => null),
       ]);
       setProfile(p);
-      setStreak(s.streakDays);
       if (calcJson) {
         try {
           const parsed = JSON.parse(calcJson);
@@ -347,6 +347,34 @@ export default function TodayScreen() {
   }, [calcInput]);
 
   const latestUnread = useMemo<FeedItem | null>(() => feed.find((f) => !f.read) ?? null, [feed]);
+  const unreadCount = useMemo(() => feed.filter((f) => !f.read).length, [feed]);
+
+  // Pathway progress summary for the Home preview card — mirrors the
+  // My Plan checklist derivation (JourneyChecklist) in compact form.
+  const pathway = useMemo(() => {
+    const manual = profile?.journeyManualComplete || {};
+    const steps: { label: string; done: boolean }[] = [
+      { label: 'Points check', done: !!manual.points || pointsRing.hasScore },
+      { label: 'Choose occupation', done: !!manual.occupation || !!(profile?.anzscoCode && profile.anzscoCode.length >= 4) },
+      { label: 'English test', done: !!manual.english },
+      {
+        label: 'State program',
+        done:
+          !!manual.state ||
+          (Array.isArray(profile?.subscribedStates) && profile.subscribedStates.length > 0) ||
+          (Array.isArray(profile?.pinnedStates) && profile.pinnedStates.length > 0),
+      },
+      {
+        label: 'Documents ready',
+        done:
+          !!manual.documents ||
+          (Array.isArray(profile?.journeyEntries) && profile.journeyEntries.some((e) => e.currentStage >= 1)),
+      },
+    ];
+    const doneCount = steps.filter((s) => s.done).length;
+    const nextLabel = steps.find((s) => !s.done)?.label ?? 'All steps complete';
+    return { doneCount, nextLabel };
+  }, [profile, pointsRing.hasScore]);
   const action = useMemo(() => deriveNextAction(profile, pointsRing.hasScore, latestUnread, pointsRing.total), [profile, pointsRing.hasScore, pointsRing.total, latestUnread]);
 
   // Unified Home feed: merges official laws/directions (`feed`, native-only
@@ -416,7 +444,10 @@ export default function TodayScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
-        {/* ─── Greeting + streak (Duolingo) ─── */}
+        {/* ─── Greeting (slim, one line) + bell ───
+            2.7.0: the streak pill is gone (design plan §2.1 — it read as
+            guilt, not guidance). The ANZSCO line no longer duplicates the
+            code when the saved occupation label already contains it. */}
         <LinearGradient
           colors={[Colors.primaryDark, Colors.primary]}
           start={{ x: 0, y: 0 }}
@@ -427,14 +458,28 @@ export default function TodayScreen() {
             <Text style={styles.greetingHi}>{greeting()}, {firstName} 👋</Text>
             <Text style={styles.greetingSub}>
               {profile?.anzscoCode
-                ? `ANZSCO ${profile.anzscoCode}${profile.subscribedOccupation ? ' · ' + profile.subscribedOccupation : ''}`
+                ? `ANZSCO ${profile.anzscoCode}${
+                    profile.subscribedOccupation && !profile.subscribedOccupation.includes(profile.anzscoCode)
+                      ? ' · ' + profile.subscribedOccupation
+                      : ''
+                  }`
                 : "Here's what matters for your migration today."}
             </Text>
           </View>
-          <View style={styles.streakPill}>
-            <Ionicons name="flame" size={16} color={Colors.warning} />
-            <Text style={styles.streakText}>{streak}-day streak</Text>
-          </View>
+          <TouchableOpacity
+            onPress={() => router.push('/(tabs)/notifications' as any)}
+            accessibilityRole="button"
+            accessibilityLabel={unreadCount > 0 ? `Updates, ${unreadCount} unread` : 'Updates'}
+            hitSlop={10}
+            style={styles.bellBtn}
+          >
+            <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
+            {unreadCount > 0 && (
+              <View style={styles.bellBadge}>
+                <Text style={styles.bellBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
         </LinearGradient>
 
         {/* ─── Next best action hero (Notion) ─── */}
@@ -461,10 +506,18 @@ export default function TodayScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* ─── Points snapshot (fitness ring) ─── */}
+        {/* ─── Points snapshot (fitness ring) ───
+            2.7.0: no duplicate CTA inside the card (design plan §2.1) —
+            the whole card is the tap target to the calculator. */}
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Points snapshot</Text>
-          <View style={styles.snapshotRow}>
+          <TouchableOpacity
+            style={styles.snapshotRow}
+            onPress={() => router.push('/(tabs)/calculator' as any)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Open the points calculator"
+          >
             <ProgressRing
               value={pointsRing.percent}
               size={92}
@@ -484,65 +537,52 @@ export default function TodayScreen() {
               </Text>
               <Text style={styles.snapshotHelper}>
                 {pointsRing.hasScore
-                  ? 'Cutoffs move round to round. Open the calculator to recompute after any change to age, English, or work experience.'
-                  : 'Open the calculator to compute your first score — takes about a minute.'}
+                  ? 'Cutoffs move round to round. Tap to recompute after any change to age, English, or work experience.'
+                  : 'Tap to compute your first score — takes about a minute. The calculator is free and unlimited.'}
               </Text>
-              <Pressable onPress={() => router.push('/(tabs)/calculator' as any)}>
-                <Text style={styles.link}>Open calculator →</Text>
-              </Pressable>
             </View>
-          </View>
+            <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
+          </TouchableOpacity>
         </View>
 
-        {/* ─── Quick actions (Apple HIG grid) — moved above updates so the ─── */}
-        {/* grid is reachable without scrolling past the news feed.          */}
+        {/* ─── Pathway preview (2.7.0) ───
+            Pathway-first Home: the plan is visible from Home, one tap to
+            My Plan. For a user with no occupation yet this is the generic
+            preview (the published steps); once personalised it shows
+            progress + the next step. */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Quick actions</Text>
-          <View style={styles.quickGrid}>
-            <QuickTile
-              Colors={Colors}
-              icon="calculator-outline"
-              label="Points"
-              onPress={() => router.push('/(tabs)/calculator' as any)}
-            />
-            <QuickTile
-              Colors={Colors}
-              icon="briefcase-outline"
-              label="Occupations"
-              onPress={() => router.push('/occupations' as any)}
-            />
-            <QuickTile
-              Colors={Colors}
-              icon="ribbon-outline"
-              label="Rounds"
-              onPress={() => router.push('/(tabs)/rounds' as any)}
-            />
-            <QuickTile
-              Colors={Colors}
-              icon="flag-outline"
-              label="States"
-              onPress={() => router.push('/(tabs)/states' as any)}
-            />
-            <QuickTile
-              Colors={Colors}
-              icon="notifications-outline"
-              label="Alerts"
-              onPress={() => router.push('/(tabs)/notifications' as any)}
-            />
-            <QuickTile
-              Colors={Colors}
-              icon="map-outline"
-              label="Journey"
-              onPress={() => router.push('/journey' as any)}
-            />
-            <QuickTile
-              Colors={Colors}
-              icon="library-outline"
-              label="Sources"
-              onPress={() => router.push('/sources' as any)}
-            />
-          </View>
+          <Text style={styles.sectionLabel}>Your pathway</Text>
+          <TouchableOpacity
+            style={styles.heroCard}
+            onPress={() => router.push('/watchlist' as any)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Open My Plan"
+          >
+            <View style={styles.heroIcon}>
+              <Ionicons name="map-outline" size={24} color={Colors.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroTitle}>
+                {pathway.doneCount === 0
+                  ? 'See the published steps to your visa'
+                  : `${pathway.doneCount} of 5 steps done`}
+              </Text>
+              <Text style={styles.heroHelper}>
+                {pathway.doneCount === 0
+                  ? 'The official step-by-step pathway — points, occupation, English, state, documents. Pick your occupation to personalise it.'
+                  : `Next: ${pathway.nextLabel}. Your checklist, visa steps and round watchlist live in My Plan.`}
+              </Text>
+              <View style={styles.heroCta}>
+                <Text style={styles.heroCtaText}>Open My Plan</Text>
+                <Ionicons name="arrow-forward" size={16} color={Colors.accent} />
+              </View>
+            </View>
+          </TouchableOpacity>
         </View>
+
+        {/* Quick Actions grid REMOVED in 2.7.0 (design plan §2.1): every
+            tile duplicated a tab or an Explore hub entry. */}
 
         {/* ─── Latest updates (compact feed) ─── */}
         <View style={styles.section}>
@@ -648,42 +688,6 @@ export default function TodayScreen() {
   );
 }
 
-function QuickTile({
-  Colors, icon, label, onPress,
-}: {
-  Colors: ReturnType<typeof useColors>;
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.8}
-      style={[
-        {
-          flexBasis: '31%',
-          backgroundColor: Colors.surface,
-          borderColor: Colors.border,
-          borderWidth: 1,
-          borderRadius: Radius.md,
-          paddingVertical: Spacing.md,
-          paddingHorizontal: Spacing.sm,
-          alignItems: 'center',
-          marginBottom: Spacing.sm,
-        },
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Ionicons name={icon} size={22} color={Colors.accent} />
-      <Text style={{ marginTop: 6, color: Colors.textPrimary, fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold }}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-}
-
 function makeStyles(Colors: ReturnType<typeof useColors>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: Colors.background },
@@ -697,16 +701,19 @@ function makeStyles(Colors: ReturnType<typeof useColors>) {
     },
     greetingHi: { color: Colors.white, fontSize: FontSize.xl, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
     greetingSub: { color: OnDark.textSub, fontFamily: FontFamily.regular, fontSize: FontSize.sm, marginTop: 4 },
-    streakPill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
+    bellBtn: {
+      width: 40, height: 40, borderRadius: 20,
       backgroundColor: OnDark.fill,
-      paddingHorizontal: Spacing.md,
-      paddingVertical: 6,
-      borderRadius: Radius.full,
+      alignItems: 'center', justifyContent: 'center',
     },
-    streakText: { color: Colors.white, fontSize: FontSize.sm, fontFamily: FontFamily.semiBold, fontWeight: FontWeight.semiBold },
+    bellBadge: {
+      position: 'absolute', top: -2, right: -2,
+      minWidth: 18, height: 18, borderRadius: 9,
+      backgroundColor: Colors.secondary,
+      alignItems: 'center', justifyContent: 'center',
+      paddingHorizontal: 4,
+    },
+    bellBadgeText: { color: Colors.primaryDark, fontSize: 10, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold },
     section: { paddingHorizontal: Spacing.md, marginTop: Spacing.xl },
     sectionHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     sectionLabel: {
