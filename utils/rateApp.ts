@@ -16,7 +16,10 @@ import * as StoreReview from 'expo-store-review';
 import { Alert, Platform } from 'react-native';
 import { openExternalUrl } from './openExternalUrl';
 
-const APP_STORE_ID = '6767216706';
+// AMG's App Store Connect app id (eas.json submit.ascAppId). This was
+// previously 6767216706 — the ACE app's id — so iOS rating prompts
+// opened the wrong app's store page. Fixed in 2.7.0.
+const APP_STORE_ID = '6771335489';
 const ANDROID_PACKAGE = 'com.jsmglobal.migration_au';
 
 const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
