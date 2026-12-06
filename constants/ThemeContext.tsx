@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors, LightColors } from './theme';
 
@@ -25,9 +25,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     : null;
   const devDarkMode = process.env.EXPO_PUBLIC_FORCE_DARK_MODE === '1' || webThemeOverride === 'dark';
 
+  const systemScheme = useColorScheme();
   const [isDark, setIsDark] = useState(devDarkMode);
 
-  // Load saved preference on mount
+  // Load saved preference on mount. Direction 1 (2.7.0): both modes are
+  // designed and the theme FOLLOWS THE SYSTEM by default — a saved manual
+  // preference (either mode, any user; dark mode is ungated) wins.
   useEffect(() => {
     if (webThemeOverride === 'dark' || webThemeOverride === 'light') {
       setIsDark(webThemeOverride === 'dark');
@@ -35,7 +38,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
     AsyncStorage.getItem(DARK_MODE_KEY).then(val => {
       if (val !== null) setIsDark(val === 'true');
+      else if (systemScheme) setIsDark(systemScheme === 'dark');
     }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [webThemeOverride]);
 
   const setLightMode = (lightEnabled: boolean) => {

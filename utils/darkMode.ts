@@ -2,10 +2,10 @@ import { useColorScheme } from 'react-native';
 import { UserProfile } from '../constants/types';
 
 /**
- * Check if user has dark mode enabled
+ * Dark mode is ungated (2.7.0, design plan §3) — every user may use it.
  */
-export function hasDarkMode(profile: UserProfile): boolean {
-  return profile.isPremium; // Only premium users can use dark mode
+export function hasDarkMode(_profile: UserProfile): boolean {
+  return true;
 }
 
 /**
@@ -22,7 +22,7 @@ export function getSystemColorScheme(): 'light' | 'dark' | null {
 export function shouldUseDarkMode(profile: UserProfile | null, userPreference?: boolean): boolean {
   if (!profile) return false;
   
-  // If user is premium and has dark mode enabled, use their preference
+  // Any user's explicit preference wins (dark mode ungated in 2.7.0)
   if (hasDarkMode(profile) && userPreference !== undefined) {
     return userPreference;
   }

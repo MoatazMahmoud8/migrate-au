@@ -130,7 +130,7 @@ export interface UserProfile {
   journeyEntries: JourneyEntry[];
   pinnedStates: string[];
   onboardingComplete: boolean;
-  darkModeEnabled?: boolean; // Premium feature only
+  darkModeEnabled?: boolean; // User theme preference (ungated since 2.7.0)
   birthDate?: string; // ISO date string, stored locally only (NOT synced to Firebase v1.0)
   usageLimits?: UsageLimits;
   weeklyDigest?: boolean;

@@ -4,8 +4,8 @@ export const Colors = {
   secondary: '#FFCD00',
   primaryDark: '#001224',
   primaryLight: '#E8EEF8',
-  accent: '#00C2FF',      // Electric cyan accent
-  accentPurple: '#7C3AED',
+  accent: '#00C2FF',      // Cyan — LINK / interactive colour only (Direction 1)
+  accentPurple: '#002D62', // DEPRECATED (Direction 1): purple removed; maps to brand navy
 
   // UI
   background: '#06101F',  // Deep dark navy
@@ -40,8 +40,8 @@ export const LightColors: typeof Colors = {
   secondary: '#D4A600',       // Slightly deeper gold for contrast on white
   primaryDark: '#001224',
   primaryLight: '#E8EEF8',
-  accent: '#0096CC',          // Darker cyan for readability
-  accentPurple: '#6D28D9',
+  accent: '#0096CC',          // Darker cyan for readability — links only (Direction 1)
+  accentPurple: '#002D62',    // DEPRECATED (Direction 1): purple removed; maps to brand navy
 
   // UI
   background: '#F5F7FA',      // Soft off-white
@@ -116,31 +116,40 @@ export const FontFamily = {
 };
 
 /**
- * Categorical palette — data-driven accent colours (per test, visa,
- * authority category, notification category…). These are intentionally
- * theme-independent: they identify a category, not a surface, so the same
- * hue is used in light and dark mode. Screens must reference these tokens
- * instead of hard-coding hex literals in data tables or styles.
+ * Categorical palette — DIRECTION 1 ("Trust, Decluttered", 2.7.0).
+ *
+ * The 21-hue rainbow set is retired. What remains is the brand family
+ * (navy/steel + gold/amber) plus three DATA colours used only inside data
+ * views — open (green), closed (red, via Colors.error), changed (amber) —
+ * and neutral greys. Legacy key names are kept so existing data tables
+ * still compile, but every value now resolves into the reduced palette:
+ * no purple, no pink, no rainbow. Navigation surfaces must NOT use these
+ * tokens for decoration; they exist for data identification only. These
+ * are intentionally theme-independent (the same data colour in both modes).
  */
 export const CategoryColors = {
-  blue: '#4F8EF7',
-  cyan: '#00C2FF',
-  teal: '#0096CC',
-  purple: '#A78BFA',
-  purpleDark: '#7C3AED',
-  pink: '#FF6B8A',
-  pinkLight: '#F472B6',
-  orange: '#FF7043',
-  orangeLight: '#FB923C',
+  blue: '#4A6FA5',
+  cyan: '#4A6FA5',
+  teal: '#4A6FA5',
+  purple: '#3D5A80',
+  purpleDark: '#2C4A73',
+  pink: '#E8A33D',
+  pinkLight: '#FBBF24',
+  orange: '#E8A33D',
+  orangeLight: '#FFB800',
   green: '#00D68F',
   emerald: '#34D399',
-  blueLight: '#60A5FA',
+  blueLight: '#7A9BBF',
   gold: '#D4A600',
   goldBright: '#FFCD00',
   amber: '#FFB800',
   amberLight: '#FBBF24',
   grey: '#6B7280',
   slate: '#94A3B8',
+  /** The three data colours, named for their meaning (prefer these). */
+  dataOpen: '#00D68F',
+  dataClosed: '#FF4757',
+  dataChanged: '#FFB800',
   /** "Official source" badge pair (light-green chip on either theme). */
   officialBg: '#DCFCE7',
   officialText: '#15803D',
@@ -151,7 +160,7 @@ export const Gradients = {
   header: ['#001A3D', '#001224'] as const,
   profileHeader: ['#001224', '#0D1F38'] as const,
   partner: ['#0A1A2E', '#0D2240'] as const,
-  premium: ['#0A3D1F', '#0D5C2E'] as const,
+  premium: ['#002D62', '#001A3D'] as const,
   avatar: ['#FFCD00', '#FFB800'] as const,
 };
 

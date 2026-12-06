@@ -5,7 +5,11 @@ const MONTH_FORMAT = (date: Date = new Date()) => {
 };
 
 export const PAYWALL_LIMITS = {
-  calculatorUses: 3,
+  // Points calculator: FREE and unlimited (Mo's approved free/paid
+  // split, 6 Dec 2026 — the government calculator is free, so gating
+  // ours would cause uninstalls). Usage is still counted for analytics;
+  // this ceiling is set so high it never blocks.
+  calculatorUses: 999999,
   aiMessages: 3,
   anzscoSearches: 10,
   journeyEntries: 1,
@@ -13,7 +17,8 @@ export const PAYWALL_LIMITS = {
   notificationHistoryDays: 7,      // Free: last 7 days; Premium: full
   realtimeAlerts: false,             // Free: no real-time; Premium: yes
   pdfExport: false,                  // Free: no; Premium: yes
-  darkMode: false,                   // Free: no; Premium: yes
+  // darkMode REMOVED (2.7.0, design plan §3): dark mode is a system
+  // setting, not a paid feature — it is ungated for every user.
 };
 
 /**
@@ -114,10 +119,11 @@ export function canExportPDF(profile: UserProfile): boolean {
 }
 
 /**
- * Check if user has dark mode
+ * Dark mode is ungated (2.7.0) — available to every user.
+ * Kept as a function so existing call sites keep compiling.
  */
-export function hasDarkMode(profile: UserProfile): boolean {
-  return profile.isPremium; // Only premium users
+export function hasDarkMode(_profile: UserProfile): boolean {
+  return true;
 }
 
 /**
