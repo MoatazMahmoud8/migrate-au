@@ -94,6 +94,9 @@ export interface ChatMessage {
   role: 'user' | 'model';
   text: string;
   timestamp: Date;
+  /** True for the friendly Aria error bubble (renders a retry action;
+   *  the raw backend error is never shown to the user). */
+  isError?: boolean;
 }
 
 // Journey tracker
@@ -124,6 +127,13 @@ export interface UserProfile {
   name: string;
   anzscoCode: string;
   isPremium: boolean;
+  /** ISO date the current RevenueCat entitlement period ends (synced by
+   *  syncSubscriptionStatus; null when not premium). Used to bound how
+   *  long a stale local isPremium flag can survive without a successful
+   *  RevenueCat re-check (D2 leak closure). */
+  premiumExpiresAt?: string | null;
+  /** ISO timestamp of the last successful RevenueCat entitlement sync. */
+  premiumLastSyncAt?: string;
   subscribedStates: string[];
   subscribedOccupation: string;
   journeyStage: number;

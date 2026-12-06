@@ -1902,17 +1902,14 @@ export default function OccupationsScreen() {
                         <Text style={[styles.codePillLgText, { color: Colors.textSecondary }]}>ANZSCO {selected.anzsco}</Text>
                       </View>
                       {selected.assessingAuthority && (
-                        <TouchableOpacity activeOpacity={0.7}
-                          onPress={() => {
-                            setSelected(null);
-                            router.push({ pathname: '/(tabs)/skill-assessment', params: { authority: selected.assessingAuthority! } });
-                          }}>
-                          <View style={[styles.authorityBadge, { backgroundColor: `${Colors.accent}15`, borderColor: `${Colors.accent}40` }]}>
-                            <Ionicons name="shield-checkmark" size={11} color={Colors.accent} />
-                            <Text style={[styles.authorityBadgeText, { color: Colors.accent }]}>{selected.assessingAuthority}</Text>
-                            <Ionicons name="chevron-forward" size={10} color={Colors.accent} style={{ marginLeft: 2 }} />
-                          </View>
-                        </TouchableOpacity>
+                        /* Passive badge (S4 dedupe): the modal's Skills
+                           assessment section below is the ONE link to the
+                           assessment screen — this header pill used to be
+                           a second, identical link. */
+                        <View style={[styles.authorityBadge, { backgroundColor: `${Colors.accent}15`, borderColor: `${Colors.accent}40` }]}>
+                          <Ionicons name="shield-checkmark" size={11} color={Colors.accent} />
+                          <Text style={[styles.authorityBadgeText, { color: Colors.accent }]}>{selected.assessingAuthority}</Text>
+                        </View>
                       )}
                     </View>
                     <TouchableOpacity

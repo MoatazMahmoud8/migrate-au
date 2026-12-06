@@ -167,7 +167,12 @@ export default function VisaJourneySteps() {
             const customDocs = auth ? auth.requiredDocuments : step.documents;
 
             const isLastStep = index === journey.steps.length - 1;
-            const isDone = expandedStep !== step.id && index < journey.steps.findIndex((s) => s.id === expandedStep);
+            // D12 fix: the old screen rendered a ✓ for every step above
+            // the expanded one — purely positional, implying completion
+            // that never happened. Steps show their NUMBER here; real
+            // progress lives in the My Plan checklist above, which is
+            // driven by the user's actual saved data.
+            const isDone = false;
 
             return (
               <View key={step.id} style={styles.timelineRow}>

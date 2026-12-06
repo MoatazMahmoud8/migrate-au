@@ -41,7 +41,12 @@ export function UsageMeter({ feature, remaining, onUpgradePress, isPremium }: Us
         <View style={styles.textContainer}>
           <Text style={[styles.label, {color: Colors.textPrimary}]}>{name}</Text>
           <Text style={[styles.remaining, { color: Colors.textSecondary }]}>
-            {remaining > 0 ? `${remaining} of ${total} remaining this month` : 'Free tier exhausted'}
+            {/* D10 fix: Aria's quota is 3 per rolling 24 hours, not per
+                month — the period label follows the feature's real
+                window (this component's only live use is Aria). */}
+            {remaining > 0
+              ? `${remaining} of ${total} remaining ${feature === 'aiMessages' ? 'today' : 'this month'}`
+              : 'Free tier exhausted'}
           </Text>
         </View>
       </View>

@@ -13,6 +13,11 @@ export interface LatestRound {
   label: string;
   minPoints: number | null;
   tieBreak?: string;
+  /** True when this is the bundled last-resort snapshot (remote + cache
+   *  both failed) — consumers MUST label it as possibly out of date
+   *  (D16: the Jun 2026 fallback was previously indistinguishable from
+   *  live data). */
+  isFallback?: boolean;
 }
 
 const CACHE_KEY = 'rounds_v3';
@@ -113,6 +118,7 @@ export async function getLatestRound(): Promise<LatestRound> {
     label: 'Jun 2026',
     minPoints: 65,
     tieBreak: '2026-06',
+    isFallback: true,
   };
 }
 

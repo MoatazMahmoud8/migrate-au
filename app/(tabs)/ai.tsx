@@ -141,12 +141,15 @@ export default function AiScreen() {
       // Track engagement for review prompt
       recordEngagement('ai_chat');
     } catch (e: any) {
+      // Raw backend errors are logged, never shown (S4 fix): the user
+      // gets a plain-language message with a working retry.
       console.error('Aria error:', e?.message);
       const errMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'model',
-        text: `Sorry, I encountered an error: ${e?.message || 'Unknown error'}`,
+        text: "Sorry — I couldn't get an answer just then. Please check your connection and try again.",
         timestamp: new Date(),
+        isError: true,
       };
       setMessages((prev) => [...prev, errMsg]);
     } finally {
@@ -172,7 +175,25 @@ export default function AiScreen() {
               <Text style={[styles.userText, { color: Colors.white }]}>{item.text}</Text>
             </LinearGradient>
           ) : (
-            <Markdown style={themedMarkdownStyles}>{item.text}</Markdown>
+            <>
+              <Markdown style={themedMarkdownStyles}>{item.text}</Markdown>
+              {item.isError && (
+                <TouchableOpacity
+                  onPress={() => {
+                    // Resend the most recent user message; drop the
+                    // error bubble so the retry reads as one exchange.
+                    const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+                    setMessages((prev) => prev.filter((m) => m.id !== item.id));
+                    if (lastUser) void send(lastUser.text);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Try again"
+                  style={{ marginTop: 8, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: Colors.secondary }}
+                >
+                  <Text style={{ color: Colors.secondary, fontSize: 13, fontWeight: '600' }}>Try again</Text>
+                </TouchableOpacity>
+              )}
+            </>
           )}
         </View>
       </View>

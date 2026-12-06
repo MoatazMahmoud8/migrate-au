@@ -401,7 +401,12 @@ export default function WatchlistScreen() {
                       <TouchableOpacity
                         key={s}
                         onPress={() => { if (isPremium) toggleState(s); else if (selectedStates.includes(s)) toggleState(s); else setPaywallVisible(true); }}
-                        disabled={!isPremium && !selectedStates.includes(s)}
+                        // D9 fix: this chip used to also carry
+                        // disabled={!isPremium && !selected} — a disabled
+                        // button never fires onPress, so the paywall
+                        // branch above was unreachable and free users
+                        // tapped a dimmed chip and got NOTHING. The
+                        // onPress now handles every case itself.
                         style={[
                           styles.chip,
                           { backgroundColor: Colors.surface, borderColor: Colors.border },

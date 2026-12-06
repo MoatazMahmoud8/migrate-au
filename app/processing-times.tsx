@@ -137,16 +137,13 @@ export default function ProcessingTimesScreen() {
             Median and 90th percentile timeframes for recently decided applications.
           </Text>
 
-          <View style={styles.metaRow}>
-            <View style={[styles.metaPill, { backgroundColor: Colors.surface }]}>
-              <Ionicons name="calendar-outline" size={11} color={Colors.textMuted} />
-              <Text style={[styles.metaText, {color: Colors.textPrimary}]}>Updated {formatSnapshot(snapshotDate)}</Text>
-            </View>
-            <View style={[styles.metaPill, { backgroundColor: Colors.surface }]}>
-              <Ionicons name="refresh-outline" size={11} color={Colors.textMuted} />
-              <Text style={[styles.metaText, {color: Colors.textPrimary}]}>Checked {timeAgo(lastChecked)}</Text>
-            </View>
-          </View>
+          {/* D7 fix (same as Occupations): pipeline metadata pills
+              removed — a first-run user saw the literal string
+              "Checked never" (timeAgo(null)). One plain source line
+              replaces both pills. */}
+          <Text style={[styles.metaText, { color: 'rgba(255,255,255,0.75)', marginTop: 2 }]}>
+            Source: Department of Home Affairs
+          </Text>
         </LinearGradient>
 
         {/* Search bar */}

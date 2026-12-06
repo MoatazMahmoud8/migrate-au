@@ -51,14 +51,14 @@ type Cycle = 'monthly' | 'yearly'; // Lifetime was CANCELLED in the approved spl
 const BENEFITS = [
   {
     icon: 'notifications-outline',
-    title: 'Round & state alerts for your occupation',
-    text: 'We check the official sources every few hours on weekdays and alert you when a SkillSelect round runs or a state program you follow opens or changes.',
-    freeNote: 'Free: general updates only',
+    title: 'Invitation alerts for your watchlist',
+    text: 'We check the official sources every few hours on weekdays. When a SkillSelect round invites one of your watched occupations at or below your points — or a state program you follow changes — you get the alert.',
+    freeNote: 'Free: 1 watched occupation',
   },
   {
     icon: 'map-outline',
-    title: 'Unlimited watchlist & pathways',
-    text: 'Track as many occupations, states and visa pathways as you need, side by side.',
+    title: 'Unlimited watchlist entries',
+    text: 'Watch as many occupations, subclasses and state combinations as you need, side by side.',
     freeNote: 'Free: 1 watchlist entry',
   },
   {
@@ -68,10 +68,10 @@ const BENEFITS = [
     freeNote: 'Free: latest round only',
   },
   {
-    icon: 'time-outline',
-    title: 'Full alert history',
-    text: 'Every alert we have sent you, searchable — nothing scrolls away.',
-    freeNote: 'Free: last 7 days',
+    icon: 'file-tray-full-outline',
+    title: 'PDF export of your plan',
+    text: 'Export your visa journey and plan details as a document you can keep or share with your agent.',
+    freeNote: 'Free: not included',
   },
   {
     icon: 'sparkles-outline',

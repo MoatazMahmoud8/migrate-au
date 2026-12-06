@@ -287,6 +287,12 @@ function RootLayout() {
     refreshProcessingTimes()
       .then(async ({ changes }) => {
         if (!changes.length) return;
+        // D3 wiring (full tester sweep): this on-device diff engine used
+        // to notify regardless of the Processing times preference. The
+        // toggle now genuinely gates it — data still refreshes, the
+        // notifications stop.
+        const ptProfile = await getProfile().catch(() => null);
+        if (ptProfile && ptProfile.notifProcessingTimes === false) return;
         try {
           const Notifications = await import('expo-notifications');
           const validChanges = changes.filter((change) => {
@@ -352,6 +358,25 @@ function RootLayout() {
           const Notifications = await import('expo-notifications');
           const profile = await getProfile();
 
+          // D3 wiring (full tester sweep): gate this diff engine by the
+          // Notification Preferences. A change whose only signal is state
+          // coverage (detail carries a "states:" part and no lists/visas
+          // part) belongs to State nominations; everything else belongs
+          // to Occupation list changes. Each class fires only when its
+          // preference is on.
+          const occListsOn = profile.notifOccupationLists !== false;
+          const stateNomsOn = profile.notifStateNominations !== false;
+          const isStateOnlyChange = (c: typeof changes[number]): boolean =>
+            c.type === 'updated' &&
+            !!c.detail &&
+            c.detail.includes('states:') &&
+            !c.detail.includes('lists:') &&
+            !c.detail.includes('visas:');
+          const gatedChanges = changes.filter((c) =>
+            isStateOnlyChange(c) ? stateNomsOn : occListsOn,
+          );
+          if (!gatedChanges.length) return;
+
           // Build the user's "watch list": anything they care about gets a
           // priority notification; everything else folds into a summary so we
           // don't spam.
@@ -375,8 +400,8 @@ function RootLayout() {
             return false;
           };
 
-          const priority = changes.filter(isWatched);
-          const others = changes.filter((c) => !isWatched(c));
+          const priority = gatedChanges.filter(isWatched);
+          const others = gatedChanges.filter((c) => !isWatched(c));
 
           // Priority: always individual, with ★ prefix
           for (const c of priority) {

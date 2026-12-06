@@ -13,8 +13,7 @@ import Purchases, {
 import { Linking, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { BillingCycle, PaymentMethod } from '../types/subscription';
-import { convertTrialToPaid, startTrial, PRICING } from './billing';
-import { saveProfile } from './storage';
+import { saveProfile, getProfile } from './storage';
 import { openExternalUrl } from './openExternalUrl';
 
 // RevenueCat API keys — read from app.config.js extra (set via .env / EAS secrets)
@@ -53,12 +52,36 @@ export async function getRevenueCatUserId(): Promise<string> {
 export async function syncSubscriptionStatus(): Promise<boolean> {
   try {
     const customerInfo = await Purchases.getCustomerInfo();
-    const isActive = customerInfo.entitlements.active[ENTITLEMENT_ID] != null;
-    await saveProfile({ isPremium: isActive });
+    const entitlement: any = customerInfo.entitlements.active[ENTITLEMENT_ID];
+    const isActive = entitlement != null;
+    // RevenueCat is the ONLY source of truth for premium (D2 fix): the
+    // local flag mirrors the live entitlement, and we persist the
+    // entitlement's own expiration so a stale flag cannot outlive the
+    // paid period it was verified against.
+    await saveProfile({
+      isPremium: isActive,
+      premiumExpiresAt: entitlement?.expirationDate ?? null,
+      premiumLastSyncAt: new Date().toISOString(),
+    });
     console.log('[IAP] Subscription synced, isPremium:', isActive);
     return isActive;
   } catch (err) {
     console.warn('[IAP] syncSubscriptionStatus error:', err);
+    // RevenueCat unreachable (offline / SDK error): keep the flag ONLY
+    // inside the paid period we last verified. Past that date the
+    // stale flag is cleared — Premium can no longer persist forever
+    // with no valid entitlement behind it (the D2 leak).
+    try {
+      const p = await getProfile();
+      if (
+        p.isPremium &&
+        p.premiumExpiresAt &&
+        new Date(p.premiumExpiresAt).getTime() < Date.now()
+      ) {
+        await saveProfile({ isPremium: false, premiumExpiresAt: null });
+        console.log('[IAP] Cleared stale premium flag (last verified period ended)');
+      }
+    } catch {}
     return false;
   }
 }
@@ -127,8 +150,8 @@ export async function startFreeTrialIAP(userId: string): Promise<boolean> {
       const hasEntitlement = purchaseResult.customerInfo.entitlements.active[ENTITLEMENT_ID] != null;
 
       if (hasEntitlement) {
-        // Update Firestore
-        await startTrial(userId);
+        // No Firestore subscription record is written any more (D2):
+        // RevenueCat is the only premium source of truth.
         return true;
       }
     } catch (err: any) {
@@ -189,16 +212,11 @@ export async function purchaseSubscription(
       // Use original purchase date as a receipt identifier (RC handles validation server-side)
       const receiptId = purchaseResult.customerInfo.originalPurchaseDate || '';
 
-      // Update Firestore with paid subscription (non-critical — RC is source of truth)
-      try {
-        const externalIds: Record<string, string> = {};
-        if (paymentMethod === 'apple' && receiptId) externalIds.appleReceiptId = receiptId;
-        if (paymentMethod === 'google' && receiptId) externalIds.googleReceiptId = receiptId;
-
-        await convertTrialToPaid(userId, billingCycle, paymentMethod, externalIds);
-      } catch (fsErr) {
-        console.warn('[IAP] Firestore subscription write failed (non-critical):', fsErr);
-      }
+      // No Firestore subscription record is written any more (D2):
+      // the home-grown subscriptions/{uid} ledger disagreed with
+      // RevenueCat and produced the 'Renews in 0 days' defect. RC is
+      // the only premium source of truth. (paymentMethod/receiptId
+      // were only used for that ledger.)
 
       // Always update local premium status from RC entitlement
       await saveProfile({ isPremium: true });
@@ -323,13 +341,10 @@ export async function restorePurchases(): Promise<{ restored: boolean; message: 
     if (hasEntitlement) {
       await saveProfile({ isPremium: true });
       console.log('[IAP] Purchases restored — isPremium: true');
-      // Non-critical Firestore sync
-      try {
-        const uid = await getRevenueCatUserId();
-        await convertTrialToPaid(uid, 'monthly', 'google', {});
-      } catch (e) {
-        console.warn('[IAP] Firestore sync on restore failed (non-critical):', e);
-      }
+      // D2 fix: the old code wrote the Firestore ledger back with
+      // HARD-CODED billingCycle 'monthly' + paymentMethod 'google' —
+      // a restore on iOS or an annual plan corrupted the record. No
+      // ledger write happens any more; RevenueCat is the only truth.
       return { restored: true, message: 'Your subscription has been restored!' };
     }
 
@@ -383,11 +398,13 @@ export async function manageSubscription(): Promise<{ opened: boolean; message?:
  * store will charge (currency + amount for the user's storefront) — never a
  * hard-coded amount reformatted locally. Hard-coded display prices desync
  * silently from the real charge whenever prices or storefronts differ (the
- * failure class found in the 6 Dec 2026 audit: display prices in
- * utils/billing.ts PRICING could diverge from the store with no signal).
+ * failure class found in the 6 Dec 2026 audit: display prices in the
+ * old utils/billing.ts PRICING constants could diverge from the store
+ * with no signal — that module has since been deleted).
  *
  * Returns null when no offering is available (offline / not configured);
- * callers fall back to the legacy formatted price only in that case.
+ * callers show the paywall's error + retry state in that case — never a
+ * hard-coded price.
  */
 export interface PlanPrice {
   priceString: string;
@@ -446,63 +463,5 @@ export function getYearlySavingsFromPrices(
   return {
     percent,
     amount: formatStoreAmount(Math.max(0, savings), yearly.currencyCode),
-  };
-}
-
-/**
- * Get formatted price display (LEGACY FALLBACK — used only when the store
- * offering cannot be loaded; live display prices come from
- * getOfferingPlanPrices / priceString).
- */
-export function getFormattedPrice(billingCycle: BillingCycle): {
-  amount: string;
-  currency: string;
-  cycle: string;
-} {
-  const amount =
-    billingCycle === 'monthly' ? `AUD $${PRICING.monthly}` :
-    billingCycle === 'yearly'  ? `AUD $${PRICING.yearly}`  :
-    `AUD $${PRICING.lifetime}`;
-  const cycle =
-    billingCycle === 'monthly' ? '/month' :
-    billingCycle === 'yearly'  ? '/year'  :
-    'one-time';
-  return { amount, currency: 'AUD', cycle };
-}
-
-/**
- * Calculate savings for yearly plan vs monthly
- */
-export function getYearlySavings(): {
-  percent: number;
-  amount: string;
-} {
-  const monthlyAnnual = PRICING.monthly * 12;
-  const savings = monthlyAnnual - PRICING.yearly;
-  const percent = Math.round((savings / monthlyAnnual) * 100);
-
-  return {
-    percent,
-    amount: `AUD $${savings.toFixed(2)}`,
-  };
-}
-
-/**
- * Calculate savings for lifetime plan vs 3 years of yearly
- */
-export function getLifetimeSavings(): {
-  percent: number;
-  amount: string;
-  comparedTo: string;
-} {
-  // Compare lifetime to 3 years of yearly subscription
-  const threeYears = PRICING.yearly * 3;
-  const savings = threeYears - PRICING.lifetime;
-  const percent = Math.round((savings / threeYears) * 100);
-
-  return {
-    percent: Math.max(0, percent),
-    amount: `AUD $${Math.max(0, savings).toFixed(2)}`,
-    comparedTo: '3yr',
   };
 }

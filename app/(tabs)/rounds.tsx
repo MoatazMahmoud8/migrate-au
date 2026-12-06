@@ -931,7 +931,7 @@ export default function RoundsScreen() {
         {!isPremium && (
           <ProLockOverlay
             Colors={Colors}
-            label="18-month historical cutoff chart"
+            label="18-month historical cutoff history"
             onPress={() => setShowPaywall(true)}
           />
         )}
