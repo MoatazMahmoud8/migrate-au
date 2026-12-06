@@ -14,7 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
-import { calculatePoints } from '../../utils/pointsCalculator';
+import { calculatePoints, migrateLegacyPointsInput, POINTS_TABLE_SOURCE } from '../../utils/pointsCalculator';
 import { sharePointsCard } from '../../utils/growth';
 import { captureAndShareCard, DEFAULT_SHARE_MESSAGE } from '../../utils/shareCard';
 import { hasExceededLimit, getRemainingUses, incrementUsage } from '../../utils/paywall';
@@ -23,7 +23,7 @@ import { PaywallModal } from '../../components/PaywallModal';
 import { UsageMeter } from '../../components/UsageMeter';
 import { BrandedFooter } from '../../components/BrandedFooter';
 import { ShareCardHost } from '../../components/ShareCardHost';
-import { PointsInput, VisaSubclass, EnglishLevel } from '../../constants/types';
+import { PointsInput, VisaSubclass, EnglishLevel, QualificationLevel, PartnerCategory } from '../../constants/types';
 import { Colors, Spacing, Radius, FontSize, FontWeight } from '../../constants/theme';
 import { useColors, useTheme } from '../../constants/ThemeContext';
 import { recordEngagement } from '../../utils/rateApp';
@@ -36,14 +36,42 @@ const defaultInput: PointsInput = {
   australianWorkYears: 0,
   overseasWorkYears: 3,
   visaSubclass: '189',
-  hasPartnerSkills: false,
-  hasPartnerSuperiorEnglish: false,
+  qualification: 'none',
+  hasSpecialistEducation: false,
+  partnerCategory: 'partnerNoPoints',
   hasProfessionalYear: false,
   hasNaati: false,
   hasStateNomination: false,
-  hasCommunityLanguage: false,
   hasAustralianStudy: false,
+  hasRegionalStudy: false,
 };
+
+const PARTNER_OPTIONS: Array<{ value: PartnerCategory; label: string; pts: number; hint: string }> = [
+  {
+    value: 'singleOrCitizenPartner',
+    label: 'I have no partner, or my partner is an Australian citizen / permanent resident',
+    pts: 10,
+    hint: 'Published single-applicant / citizen-partner points',
+  },
+  {
+    value: 'skilledPartner',
+    label: 'My partner is under 45, has competent English and a suitable skills assessment',
+    pts: 10,
+    hint: 'Partner must be an applicant for the same visa subclass',
+  },
+  {
+    value: 'competentEnglishPartner',
+    label: 'My partner has competent English',
+    pts: 5,
+    hint: 'Partner is an applicant, without the skilled-partner criteria above',
+  },
+  {
+    value: 'partnerNoPoints',
+    label: 'My partner meets none of these',
+    pts: 0,
+    hint: 'No partner points',
+  },
+];
 
 
 
@@ -195,7 +223,7 @@ export default function CalculatorScreen() {
 
     AsyncStorage.getItem(CALC_STORAGE_KEY).then((json) => {
       if (json) {
-        try { setInput((p) => ({ ...p, ...JSON.parse(json) })); } catch {}
+        try { setInput((p) => migrateLegacyPointsInput(JSON.parse(json), p)); } catch {}
       } else {
         // No stored input yet — persist defaults so Today can render a first score.
         AsyncStorage.setItem(CALC_STORAGE_KEY, JSON.stringify(defaultInput)).catch(() => {});
@@ -245,12 +273,17 @@ export default function CalculatorScreen() {
     { label: 'English', pts: breakdown.english, icon: 'chatbubble-ellipses-outline' },
     { label: 'AU Work', pts: breakdown.australianWork, icon: 'briefcase-outline' },
     { label: 'Overseas Work', pts: breakdown.overseasWork, icon: 'globe-outline' },
+    ...(breakdown.employmentCapAdjustment < 0
+      ? [{ label: 'Employment Cap (20 max combined)', pts: breakdown.employmentCapAdjustment, icon: 'alert-circle-outline' }]
+      : []),
+    { label: 'Qualification', pts: breakdown.education, icon: 'school-outline' },
+    { label: 'Specialist Education', pts: breakdown.specialistEducation, icon: 'ribbon-outline' },
     { label: 'Partner', pts: breakdown.partner, icon: 'heart-outline' },
     { label: 'State Nomination', pts: breakdown.stateNomination, icon: 'location-outline' },
-    { label: 'Professional Year', pts: breakdown.professionalYear, icon: 'school-outline' },
-    { label: 'NAATI', pts: breakdown.naati, icon: 'language-outline' },
-    { label: 'Community Lang.', pts: breakdown.communityLanguage, icon: 'people-outline' },
+    { label: 'Professional Year', pts: breakdown.professionalYear, icon: 'briefcase-outline' },
+    { label: 'NAATI CCL', pts: breakdown.communityLanguage, icon: 'language-outline' },
     { label: 'AU Study', pts: breakdown.australianStudy, icon: 'library-outline' },
+    { label: 'Regional Study', pts: breakdown.regionalStudy, icon: 'map-outline' },
   ];
 
   return (
@@ -260,13 +293,15 @@ export default function CalculatorScreen() {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 100, paddingTop: Platform.OS === 'ios' ? 110 : 96 }}
     >
-      {/* Persistent incomplete-calculation banner (legal C1) — always visible,
-          before and after a result, because the scoring model does not yet
-          count education, specialist education or single-applicant points. */}
+      {/* Persistent estimate banner — always visible, before and after a
+          result. Since 2.6.0.x the calculator counts every factor in the
+          published points table (education, specialist education and
+          partner/single-applicant points included); the total remains an
+          estimate against that table, not an eligibility assessment. */}
       <View style={[styles.prefillBanner, { backgroundColor: `${Colors.warning}14`, borderColor: `${Colors.warning}40`, alignItems: 'flex-start' }]}>
         <Ionicons name="alert-circle-outline" size={14} color={Colors.warning} style={{ marginTop: 1 }} />
         <Text style={[styles.prefillBannerText, { color: Colors.warning, flex: 1 }]}>
-          This calculator does not yet count education qualifications, specialist education or single-applicant points. Your published-test score may be 15–30 points higher than the total shown.
+          This calculator counts every factor in the published points table — including education, specialist education and partner/single-applicant points. Your total is an estimate from the figures you entered, not an eligibility assessment.
         </Text>
       </View>
 
@@ -394,6 +429,32 @@ export default function CalculatorScreen() {
         />
       </View>
 
+      {/* Qualifications */}
+      <View style={[styles.card, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
+        <View style={styles.cardHeader}>
+          <Ionicons name="school-outline" size={18} color={Colors.secondary} />
+          <Text style={[styles.cardTitle, {color: Colors.textPrimary}]}>Highest Qualification</Text>
+          <View style={styles.cardBadge}>
+            <Text style={[styles.cardBadgeText, {color: Colors.textPrimary}]}>{breakdown.education} pts</Text>
+          </View>
+        </View>
+        <SegmentControl<QualificationLevel>
+          options={['none', 'diplomaOrTrade', 'bachelorOrMaster', 'doctorate']}
+          labels={['None\n0 pts', 'Diploma / Trade\n10 pts', 'Bachelor / Master\n15 pts', 'Doctorate\n20 pts']}
+          value={input.qualification}
+          onChange={(v) => set({ qualification: v })}
+        />
+        <Text style={[styles.rowHint, { marginTop: Spacing.sm, color: Colors.textSecondary }]}>
+          Only your highest qualification counts. "Diploma / Trade" also covers an award your assessing authority recognises as suitable for your occupation.
+        </Text>
+        <SwitchRow
+          label="Specialist education — Australian research Masters or PhD in a STEM/ICT field"
+          value={input.hasSpecialistEducation}
+          onChange={(v) => set({ hasSpecialistEducation: v })}
+          pts={10}
+        />
+      </View>
+
       {/* Work Experience */}
       <View style={[styles.card, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
         <View style={styles.cardHeader}>
@@ -419,27 +480,41 @@ export default function CalculatorScreen() {
         />
       </View>
 
-      {/* Partner */}
+      {/* Partner — exactly one published category can apply */}
       <View style={[styles.card, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
         <View style={styles.cardHeader}>
           <Ionicons name="heart-outline" size={18} color={Colors.secondary} />
-          <Text style={[styles.cardTitle, {color: Colors.textPrimary}]}>Partner Skills</Text>
+          <Text style={[styles.cardTitle, {color: Colors.textPrimary}]}>Partner Points</Text>
           <View style={styles.cardBadge}>
             <Text style={[styles.cardBadgeText, {color: Colors.textPrimary}]}>{breakdown.partner} pts</Text>
           </View>
         </View>
-        <SwitchRow
-          label="Partner has skilled nomination"
-          value={input.hasPartnerSkills}
-          onChange={(v) => set({ hasPartnerSkills: v, hasPartnerSuperiorEnglish: v ? false : input.hasPartnerSuperiorEnglish })}
-          pts={5}
-        />
-        <SwitchRow
-          label="Partner has superior English"
-          value={input.hasPartnerSuperiorEnglish}
-          onChange={(v) => set({ hasPartnerSuperiorEnglish: v, hasPartnerSkills: v ? false : input.hasPartnerSkills })}
-          pts={10}
-        />
+        {PARTNER_OPTIONS.map((opt) => {
+          const selected = input.partnerCategory === opt.value;
+          return (
+            <TouchableOpacity
+              key={opt.value}
+              onPress={() => set({ partnerCategory: opt.value })}
+              style={[styles.row, { borderTopColor: Colors.divider }]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+            >
+              <Ionicons
+                name={selected ? 'radio-button-on' : 'radio-button-off'}
+                size={18}
+                color={selected ? Colors.secondary : Colors.textMuted}
+                style={{ marginRight: 8 }}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowLabel, {color: Colors.textPrimary}]}>{opt.label}</Text>
+                <Text style={[styles.rowHint, {color: Colors.textSecondary}]}>{opt.hint}</Text>
+              </View>
+              <Text style={[styles.rowLabel, { color: selected ? Colors.secondary : Colors.textMuted, fontWeight: FontWeight.bold }]}>
+                +{opt.pts}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Bonus Points */}
@@ -466,21 +541,21 @@ export default function CalculatorScreen() {
           pts={5}
         />
         <SwitchRow
-          label="NAATI Accreditation"
+          label="NAATI CCL — Credentialled Community Language"
           value={input.hasNaati}
           onChange={(v) => set({ hasNaati: v })}
           pts={5}
         />
         <SwitchRow
-          label="Community Language"
-          value={input.hasCommunityLanguage}
-          onChange={(v) => set({ hasCommunityLanguage: v })}
+          label="Australian Study Requirement (2+ academic years in Australia)"
+          value={input.hasAustralianStudy}
+          onChange={(v) => set({ hasAustralianStudy: v })}
           pts={5}
         />
         <SwitchRow
-          label="Australian Study (2+ yrs regional)"
-          value={input.hasAustralianStudy}
-          onChange={(v) => set({ hasAustralianStudy: v })}
+          label="Study in Regional Australia"
+          value={input.hasRegionalStudy}
+          onChange={(v) => set({ hasRegionalStudy: v })}
           pts={5}
         />
       </View>
@@ -508,6 +583,9 @@ export default function CalculatorScreen() {
             {breakdown.total} pts
           </Text>
         </View>
+        <Text style={[styles.rowHint, { marginTop: 8, color: Colors.textSecondary }]}>
+          Estimate against the published points table — {POINTS_TABLE_SOURCE}. Not an eligibility assessment.
+        </Text>
         <TouchableOpacity
           onPress={() => sharePointsCard({ total: breakdown.total, eligibleThreshold: 65 })}
           activeOpacity={0.85}
@@ -572,12 +650,17 @@ export default function CalculatorScreen() {
           {
             label: 'Regional Study Bonus',
             pts: 5,
-            available: !input.hasAustralianStudy,
+            available: !input.hasRegionalStudy,
+          },
+          {
+            label: 'Qualification — Bachelor/Master Degree',
+            pts: 15 - breakdown.education,
+            available: input.qualification === 'none' || input.qualification === 'diplomaOrTrade',
           },
           {
             label: 'Partner Skills Assessment',
             pts: 5,
-            available: breakdown.partner < 10,
+            available: breakdown.partner === 5,
           },
         ].filter((t) => t.available && t.pts > 0);
 

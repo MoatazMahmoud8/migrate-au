@@ -314,7 +314,82 @@ export async function manageSubscription(): Promise<{ opened: boolean; message?:
 }
 
 /**
- * Get formatted price display
+ * Store-localized plan prices, read from the current RevenueCat offering.
+ *
+ * The paywall must render `priceString` — the exact localized string the
+ * store will charge (currency + amount for the user's storefront) — never a
+ * hard-coded amount reformatted locally. Hard-coded display prices desync
+ * silently from the real charge whenever prices or storefronts differ (the
+ * failure class found in the 6 Dec 2026 audit: display prices in
+ * utils/billing.ts PRICING could diverge from the store with no signal).
+ *
+ * Returns null when no offering is available (offline / not configured);
+ * callers fall back to the legacy formatted price only in that case.
+ */
+export interface PlanPrice {
+  priceString: string;
+  /** Numeric price in the storefront currency — for derived figures only
+   *  (savings %, per-month equivalents), formatted via formatStoreAmount. */
+  price: number;
+  currencyCode: string;
+}
+
+export async function getOfferingPlanPrices(): Promise<{
+  monthly: PlanPrice | null;
+  yearly: PlanPrice | null;
+  lifetime: PlanPrice | null;
+} | null> {
+  const offering = await getOfferings();
+  if (!offering) return null;
+
+  const pick = (cycle: BillingCycle): PlanPrice | null => {
+    const pkg =
+      (cycle === 'monthly' && offering.monthly) ||
+      (cycle === 'yearly' && offering.annual) ||
+      (cycle === 'lifetime' && offering.lifetime) ||
+      offering.availablePackages.find((p) => p.identifier === PACKAGES[cycle === 'yearly' ? 'annual' : cycle]);
+    if (!pkg) return null;
+    const { priceString, price, currencyCode } = pkg.product;
+    return { priceString, price, currencyCode };
+  };
+
+  return {
+    monthly: pick('monthly'),
+    yearly: pick('yearly'),
+    lifetime: pick('lifetime'),
+  };
+}
+
+/** Format a derived amount in the storefront currency of a store price. */
+export function formatStoreAmount(amount: number, currencyCode: string): string {
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: currencyCode,
+    }).format(amount);
+  } catch {
+    return amount.toFixed(2);
+  }
+}
+
+/** Savings of the annual plan vs 12 × monthly, from live store prices. */
+export function getYearlySavingsFromPrices(
+  monthly: PlanPrice,
+  yearly: PlanPrice,
+): { percent: number; amount: string } {
+  const monthlyAnnual = monthly.price * 12;
+  const savings = monthlyAnnual - yearly.price;
+  const percent = monthlyAnnual > 0 ? Math.round((savings / monthlyAnnual) * 100) : 0;
+  return {
+    percent,
+    amount: formatStoreAmount(Math.max(0, savings), yearly.currencyCode),
+  };
+}
+
+/**
+ * Get formatted price display (LEGACY FALLBACK — used only when the store
+ * offering cannot be loaded; live display prices come from
+ * getOfferingPlanPrices / priceString).
  */
 export function getFormattedPrice(billingCycle: BillingCycle): {
   amount: string;

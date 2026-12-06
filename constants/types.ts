@@ -3,19 +3,58 @@ export type VisaSubclass = '189' | '190' | '491';
 
 export type EnglishLevel = 'competent' | 'proficient' | 'superior';
 
+/**
+ * Highest educational qualification, per the published points table
+ * (Schedule 6D, Migration Regulations 1994). Only the highest counts.
+ * - doctorate: doctorate from an Australian educational institution or a
+ *   recognised overseas institution — 20 points
+ * - bachelorOrMaster: at least a bachelor degree (incl. honours/master) from
+ *   an Australian or recognised overseas institution — 15 points
+ * - diplomaOrTrade: an Australian diploma or trade qualification, OR an award
+ *   or qualification recognised by the relevant assessing authority as
+ *   suitable for the nominated occupation — 10 points
+ */
+export type QualificationLevel =
+  | 'none'
+  | 'diplomaOrTrade'
+  | 'bachelorOrMaster'
+  | 'doctorate';
+
+/**
+ * Partner factor — exactly one category can apply (published points table):
+ * - singleOrCitizenPartner: applicant does not have a partner, OR their
+ *   partner is an Australian citizen / permanent resident — 10 points
+ * - skilledPartner: partner is also an applicant, under 45, has competent
+ *   English and a suitable skills assessment for a listed occupation — 10
+ * - competentEnglishPartner: partner is also an applicant and has competent
+ *   English (but not the skilled-partner criteria) — 5 points
+ * - partnerNoPoints: partner is also an applicant and meets none of the
+ *   above — 0 points
+ */
+export type PartnerCategory =
+  | 'singleOrCitizenPartner'
+  | 'skilledPartner'
+  | 'competentEnglishPartner'
+  | 'partnerNoPoints';
+
 export interface PointsInput {
   age: number;
   englishLevel: EnglishLevel;
   australianWorkYears: number;
   overseasWorkYears: number;
   visaSubclass: VisaSubclass;
-  hasPartnerSkills: boolean;
-  hasPartnerSuperiorEnglish: boolean;
+  qualification: QualificationLevel;
+  hasSpecialistEducation: boolean;
+  partnerCategory: PartnerCategory;
   hasProfessionalYear: boolean;
+  /** NAATI credentialled community language (CCL) — the single published
+   *  "credentialled community language" factor (5 points). */
   hasNaati: boolean;
   hasStateNomination: boolean;
-  hasCommunityLanguage: boolean;
   hasAustralianStudy: boolean;
+  /** Study in designated regional Australia (additional 5 points, on top of
+   *  the Australian study requirement). */
+  hasRegionalStudy: boolean;
 }
 
 export interface PointsBreakdown {
@@ -23,12 +62,17 @@ export interface PointsBreakdown {
   english: number;
   australianWork: number;
   overseasWork: number;
+  /** Negative adjustment when Australian + overseas skilled employment
+   *  together exceed the published 20-point combined cap (0 otherwise). */
+  employmentCapAdjustment: number;
+  education: number;
+  specialistEducation: number;
   partner: number;
   stateNomination: number;
   professionalYear: number;
-  naati: number;
   communityLanguage: number;
   australianStudy: number;
+  regionalStudy: number;
   total: number;
   likelyEligible: boolean;
 }

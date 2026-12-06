@@ -30,7 +30,7 @@ import { Stack, useRouter, usePathname } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { calculatePoints } from '../utils/pointsCalculator';
+import { calculatePoints, migrateLegacyPointsInput } from '../utils/pointsCalculator';
 import { PointsInput } from '../constants/types';
 
 import { useColors } from '../constants/ThemeContext';
@@ -49,9 +49,10 @@ const CALC_STORAGE_KEY = 'calc_input_v1';
 const defaultCalcInput: PointsInput = {
   age: 28, englishLevel: 'proficient',
   australianWorkYears: 0, overseasWorkYears: 3, visaSubclass: '189',
-  hasPartnerSkills: false, hasPartnerSuperiorEnglish: false,
+  qualification: 'none', hasSpecialistEducation: false,
+  partnerCategory: 'partnerNoPoints',
   hasProfessionalYear: false, hasNaati: false, hasStateNomination: false,
-  hasCommunityLanguage: false, hasAustralianStudy: false,
+  hasAustralianStudy: false, hasRegionalStudy: false,
 };
 
 interface FeedItem {
@@ -266,7 +267,7 @@ export default function TodayScreen() {
       if (calcJson) {
         try {
           const parsed = JSON.parse(calcJson);
-          setCalcInput({ ...defaultCalcInput, ...parsed });
+          setCalcInput(migrateLegacyPointsInput(parsed, defaultCalcInput));
         } catch {
           setCalcInput(null);
         }

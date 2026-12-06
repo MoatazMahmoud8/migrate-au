@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, Radius, FontSize, FontWeight, CategoryColors } from '../constants/theme';
 import { useColors } from '../constants/ThemeContext';
-import { startFreeTrialIAP, purchaseSubscription, restorePurchases, getFormattedPrice, getYearlySavings, getLifetimeSavings, manageSubscription, syncSubscriptionStatus } from '../utils/iap';
+import { startFreeTrialIAP, purchaseSubscription, restorePurchases, getFormattedPrice, getYearlySavings, getLifetimeSavings, manageSubscription, syncSubscriptionStatus, getOfferingPlanPrices, getYearlySavingsFromPrices, formatStoreAmount, PlanPrice } from '../utils/iap';
 import { openExternalUrl } from '../utils/openExternalUrl';
 import { tap as hapticTap, success as hapticSuccess } from '../utils/haptics';
 
@@ -89,10 +89,41 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
     finally { setLoading(false); }
   };
 
+  // Display prices come from the store offering's localized priceString
+  // (RevenueCat) — never from hard-coded amounts. The legacy formatted
+  // prices below are ONLY a fallback for when the offering cannot be
+  // loaded (offline / billing not configured in this build).
+  const [planPrices, setPlanPrices] = useState<{
+    monthly: PlanPrice | null;
+    yearly: PlanPrice | null;
+    lifetime: PlanPrice | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    getOfferingPlanPrices()
+      .then((prices) => { if (!cancelled) setPlanPrices(prices); })
+      .catch(() => { if (!cancelled) setPlanPrices(null); });
+    return () => { cancelled = true; };
+  }, [visible]);
+
   const monthlyPrice = getFormattedPrice('monthly');
   const yearlyPrice  = getFormattedPrice('yearly');
   const lifetimePrice = getFormattedPrice('lifetime');
-  const yearlyDiscount = getYearlySavings();
+
+  const monthlyDisplay  = planPrices?.monthly?.priceString  ?? monthlyPrice.amount;
+  const yearlyDisplay   = planPrices?.yearly?.priceString   ?? yearlyPrice.amount;
+  const lifetimeDisplay = planPrices?.lifetime?.priceString ?? lifetimePrice.amount;
+  // Per-month equivalent of the annual plan, derived from the store price
+  // and formatted in the storefront currency (was a hard-coded "$6.67").
+  const yearlyMonthlyEq = planPrices?.yearly
+    ? formatStoreAmount(planPrices.yearly.price / 12, planPrices.yearly.currencyCode)
+    : '$6.67';
+  const yearlyDiscount =
+    planPrices?.monthly && planPrices?.yearly
+      ? getYearlySavingsFromPrices(planPrices.monthly, planPrices.yearly)
+      : getYearlySavings();
   const isIOS = Platform.OS === 'ios';
 
   // Context-specific messaging
@@ -156,7 +187,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                 )}
                 <Text style={[styles.planCycle, { color: Colors.textMuted }, selectedCycle === 'monthly' && styles.planCycleActive]}>Monthly</Text>
                 <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'monthly' && styles.planPriceActive]} numberOfLines={2}>
-                  {monthlyPrice.amount}
+                  {monthlyDisplay}
                 </Text>
                 <Text style={[styles.planSub, { color: Colors.textMuted }]}>/month</Text>
               </TouchableOpacity>
@@ -185,10 +216,10 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                 <Text style={[styles.planCycle, { color: Colors.textMuted }, selectedCycle === 'yearly' && styles.planCycleActive]}>Yearly</Text>
                 {/* Price anchoring: show monthly equivalent prominently */}
                 <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'yearly' && styles.planPriceActive]} numberOfLines={2}>
-                  $6.67
+                  {yearlyMonthlyEq}
                 </Text>
                 <Text style={[styles.planSub, { color: Colors.textMuted }]}>/month</Text>
-                <Text style={[styles.planBilled, { color: Colors.textMuted }]}>(Billed {yearlyPrice.amount}/yr)</Text>
+                <Text style={[styles.planBilled, { color: Colors.textMuted }]}>(Billed {yearlyDisplay}/yr)</Text>
               </TouchableOpacity>
 
               {/* Lifetime — ultimate choice */}
@@ -213,7 +244,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                 )}
                 <Text style={[styles.planCycle, { color: Colors.textMuted }, selectedCycle === 'lifetime' && styles.planCycleActive]}>Lifetime</Text>
                 <Text style={[styles.planPrice, { color: Colors.textPrimary }, selectedCycle === 'lifetime' && styles.planPriceActive]} numberOfLines={2}>
-                  {lifetimePrice.amount}
+                  {lifetimeDisplay}
                 </Text>
                 <Text style={[styles.planSub, { color: Colors.textMuted }]}>one time</Text>
               </TouchableOpacity>
@@ -243,7 +274,7 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                           <Ionicons name="gift-outline" size={18} color={Colors.primaryDark} />
                         </View>
                         <Text style={[styles.primaryBtnText, { color: Colors.primaryDark }]}>
-                          Start 7-day free trial — then {yearlyPrice.amount}/yr
+                          Start 7-day free trial — then {yearlyDisplay}/yr
                         </Text>
                       </>
                     )}
@@ -271,10 +302,10 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                       </View>
                       <Text style={[styles.primaryBtnText, { color: Colors.primaryDark }]}>
                         {selectedCycle === 'lifetime'
-                          ? `Get Lifetime Access — ${lifetimePrice.amount}`
+                          ? `Get Lifetime Access — ${lifetimeDisplay}`
                           : selectedCycle === 'monthly' 
-                            ? `Subscribe — ${monthlyPrice.amount}/mo`
-                            : `Subscribe — $6.67/mo`}
+                            ? `Subscribe — ${monthlyDisplay}/mo`
+                            : `Subscribe — ${yearlyMonthlyEq}/mo`}
                       </Text>
                     </>
                   )}
@@ -294,8 +325,8 @@ export function PaywallModal({ visible, onClose, userId, title, message, feature
                 {selectedCycle === 'lifetime'
                   ? `One-time payment · No recurring charges`
                   : selectedCycle === 'yearly'
-                    ? `Billed annually at ${yearlyPrice.amount} · Auto-renews`
-                    : `${monthlyPrice.amount}/month · Auto-renews`}
+                    ? `Billed annually at ${yearlyDisplay} · Auto-renews`
+                    : `${monthlyDisplay}/month · Auto-renews`}
               </Text>
               <Text style={[styles.fineprint, { color: Colors.textMuted }]}>
                 General information from official sources only — not migration advice. For advice about your situation, consult a registered migration agent (OMARA register).
