@@ -33,7 +33,6 @@ import {
 import {
   getSkilledOccupations,
   getCachedSkilledOccupations,
-  getOccupationsLastCheckedAt,
   refreshMergedOccupations,
   refreshStateRequirements,
   mergeStateRequirements,
@@ -1171,29 +1170,6 @@ const AUTHORITY_INFO: Record<string, AuthorityInfo> = {
   },
 };
 
-function timeAgo(iso: string | null): string {
-  if (!iso) return 'never';
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
-
-function formatSnapshot(date: string): string {
-  try {
-    return new Date(date).toLocaleDateString('en-AU', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  } catch {
-    return date;
-  }
-}
-
 function normalizeAssessingAuthority(occupation: SkilledOccupation): SkilledOccupation {
   const pharmacistOverrides: Record<string, { authority: string; lists: SkillList[]; visas: string[] }> = {
     '251511': { authority: 'APharmC', lists: ['CSOL', 'STSOL'], visas: ['190', '491', '482', '494', '186'] },
@@ -1331,9 +1307,8 @@ export default function OccupationsScreen() {
   const params = useLocalSearchParams<{ state?: string }>();
 
   const [items, setItems] = useState<SkilledOccupation[]>([]);
-  const [snapshotDate, setSnapshotDate] = useState<string>('');
-  const [lastChecked, setLastChecked] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   useEffect(() => {
@@ -1473,11 +1448,9 @@ export default function OccupationsScreen() {
       ]);
       const quickFinal = normalizeOccupationAuthorities(deduplicateOccupations(cachedSnap.items));
       setItems(quickFinal);
-      setSnapshotDate(cachedSnap.snapshotDate);
       setProfile(p);
       setSavedAnzsco(p.anzscoCode ?? '');
       populateFromMergedDB(quickFinal);
-      setLastChecked(await getOccupationsLastCheckedAt());
 
       // Then revalidate against the live database + state requirements in the
       // background and only re-render if the merged dataset actually changed.
@@ -1487,8 +1460,6 @@ export default function OccupationsScreen() {
           const merged2 = mergeStateRequirements(res.snapshot.items, reqSnap.snapshot);
           const final2 = normalizeOccupationAuthorities(deduplicateOccupations(merged2));
           setItems(final2);
-          setSnapshotDate(res.snapshot.snapshotDate);
-          setLastChecked(await getOccupationsLastCheckedAt());
           populateFromMergedDB(final2);
         })
         .catch(() => {});
@@ -1526,8 +1497,6 @@ export default function OccupationsScreen() {
     ]);
     const final = normalizeOccupationAuthorities(deduplicateOccupations(mergeStateRequirements(mergedSnap.items, reqResult.snapshot)));
     setItems(final);
-    setSnapshotDate(mergedSnap.snapshotDate);
-    setLastChecked(await getOccupationsLastCheckedAt());
     populateFromMergedDB(final);
     setRefreshing(false);
   };
@@ -1550,6 +1519,23 @@ export default function OccupationsScreen() {
   const FILTERS: ListFilter[] = ['All', ...SKILL_LISTS];
   const JURISDICTIONS: JurisdictionFilter[] = ['All', 'Federal', ...STATE_CODES];
   const showListFilter = jurisdiction === 'All' || jurisdiction === 'Federal';
+
+  // My-occupation pinning: savedAnzsco comes from getProfile().anzscoCode
+  // (loaded above and kept in sync by handleSetOccupation). When the user's
+  // occupation is among the current results, it is moved to the top of the
+  // list and labelled "Your occupation". No profile occupation (or one that
+  // does not match the current search/filters) means no pin and no placeholder.
+  const pinnedOccupation = useMemo(
+    () => (savedAnzsco ? filtered.find((o) => o.anzsco === savedAnzsco) ?? null : null),
+    [filtered, savedAnzsco],
+  );
+  const listData = useMemo(
+    () =>
+      pinnedOccupation
+        ? [pinnedOccupation, ...filtered.filter((o) => o.anzsco !== pinnedOccupation.anzsco)]
+        : filtered,
+    [filtered, pinnedOccupation],
+  );
 
   // "Alert me when {state} opens rounds for this occupation" — free users are
   // routed to the paywall; Pro users toggle a scoped watchlist subscription.
@@ -1645,17 +1631,12 @@ export default function OccupationsScreen() {
 
           <View style={styles.metaRow}>
             <View style={[styles.metaPill, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
-              <Ionicons name="calendar-outline" size={11} color={Colors.textMuted} />
-              <Text style={[styles.metaText, { color: Colors.textSecondary }]}>Updated {formatSnapshot(snapshotDate)}</Text>
-            </View>
-            <View style={[styles.metaPill, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
-              <Ionicons name="refresh-outline" size={11} color={Colors.textMuted} />
-              <Text style={[styles.metaText, { color: Colors.textSecondary }]}>Checked {timeAgo(lastChecked)}</Text>
-            </View>
-            <View style={[styles.metaPill, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
               <Ionicons name="list-outline" size={11} color={Colors.textMuted} />
               <Text style={[styles.metaText, { color: Colors.textSecondary }]}>{filtered.length} results</Text>
             </View>
+            <Text style={[styles.sourceText, { color: 'rgba(255,255,255,0.75)' }]}>
+              Source: Department of Home Affairs / state migration sites
+            </Text>
           </View>
         </LinearGradient>
 
@@ -1696,8 +1677,40 @@ export default function OccupationsScreen() {
           })}
         </ScrollView>
 
-        {/* Federal list pills (hidden when a state is selected) */}
+        {/* Plain-language gloss for the list codes — first appearance on this screen.
+            Expansions verified against constants/skilledOccupations.ts (header). */}
+        <Text style={[styles.glossText, { color: Colors.textSecondary }]}>
+          Lists: CSOL = Core Skills Occupation List · MLTSSL = Medium-Long Term Strategic Skills List · STSOL = Short-Term Skilled Occupation List · ROL = Regional Occupation List
+        </Text>
+
+        {/* More filters disclosure — the only other filter control. The
+            federal list-type chips live behind it so only one filter row
+            (the state chips above) is visible by default. */}
         {showListFilter && (
+          <TouchableOpacity
+            testID="occupations-more-filters"
+            style={styles.moreFiltersRow}
+            onPress={() => { hapticTap(); setShowMoreFilters((v) => !v); }}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showMoreFilters }}
+          >
+            <Ionicons name="options-outline" size={14} color={Colors.textSecondary} />
+            <Text style={[styles.moreFiltersText, { color: Colors.textSecondary }]}>
+              {showMoreFilters ? 'Hide filters' : 'More filters'}
+              {filter !== 'All' ? ` · ${filter}` : ''}
+            </Text>
+            <Ionicons
+              name={showMoreFilters ? 'chevron-up' : 'chevron-down'}
+              size={14}
+              color={Colors.textSecondary}
+            />
+          </TouchableOpacity>
+        )}
+
+        {/* Federal list pills (hidden when a state is selected, and behind
+            the "More filters" disclosure otherwise) */}
+        {showListFilter && showMoreFilters && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -1731,7 +1744,7 @@ export default function OccupationsScreen() {
         {/* List */}
         <FlatList
           testID="occupations-list"
-          data={filtered}
+          data={listData}
           keyExtractor={(o) => o.anzsco}
           contentContainerStyle={styles.list}
           refreshControl={
@@ -1755,6 +1768,12 @@ export default function OccupationsScreen() {
               activeOpacity={0.85}
               onPress={() => { hapticTap(); setSelected(item); setExpandedState(getDefaultEligibleState(item)); setSelectedFederalVisa(null); }}
             >
+              {pinnedOccupation?.anzsco === item.anzsco && (
+                <View style={styles.pinnedRow}>
+                  <Ionicons name="bookmark" size={11} color={Colors.success} />
+                  <Text style={[styles.pinnedText, { color: Colors.success }]}>Your occupation</Text>
+                </View>
+              )}
               <View style={styles.cardHead}>
                 <View style={[styles.codePill, { backgroundColor: Colors.surfaceRaised, borderColor: Colors.border }]}>
                   <Text style={[styles.codePillText, { color: Colors.textSecondary }]}>{item.anzsco}</Text>
@@ -2225,34 +2244,23 @@ export default function OccupationsScreen() {
                                   </View>
                                 ))}
                               </View>
-                              {/* View Journey Button - only for visas with journey data */}
+                              {/* View Pathway Button - only for visas with journey data.
+                                  FREE for everyone (Mo's approved split, 6 Dec 2026:
+                                  one full occupation pathway preview is free). In
+                                  2.7.0 the steps live in the My Plan tab. */}
                               {getVisaJourney(visa) && (
                                 <TouchableOpacity
                                   style={[styles.viewJourneyBtn, { backgroundColor: Colors.accent }]}
                                   onPress={() => {
                                     hapticTap();
-                                    if (profile?.isPremium !== true) {
-                                      setShowPaywall(true);
-                                      return;
-                                    }
-                                    router.push({
-                                      pathname: '/visa-journey',
-                                      params: {
-                                        visa,
-                                        anzsco: selected.anzsco,
-                                        authority: selected.assessingAuthority,
-                                      },
-                                    });
+                                    router.push('/watchlist' as any);
                                   }}
                                   activeOpacity={0.8}
                                 >
                                   <Ionicons name="map-outline" size={14} color="#fff" />
                                   <Text style={[styles.viewJourneyText, { color: '#fff' }]}>
-                                    View SC {visa} Pathway
+                                    View SC {visa} Pathway in My Plan
                                   </Text>
-                                  {profile?.isPremium !== true && (
-                                    <Ionicons name="lock-closed" size={12} color="rgba(255,255,255,0.8)" />
-                                  )}
                                   <Ionicons name="chevron-forward" size={15} color="#fff" />
                                 </TouchableOpacity>
                               )}
@@ -2832,7 +2840,6 @@ export default function OccupationsScreen() {
                                 >
                                   <Ionicons name="open-outline" size={12} color={col} />
                                   <Text style={[styles.stateReqLinkText, { color: col }]}>View {expandedState} nomination page</Text>
-                                  <Text style={[styles.stateReqUpdated, {color: Colors.textPrimary}]}>Updated {req.updatedAt}</Text>
                                 </TouchableOpacity>
                                   </View>
                                   {profile?.isPremium !== true && (
@@ -3051,6 +3058,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.full,
   },
   metaText: { fontSize: 10, fontWeight: FontWeight.semiBold },
+  sourceText: { fontSize: 10, alignSelf: 'center' },
+
+  /* List-code gloss + More filters disclosure */
+  glossText: {
+    fontSize: 10,
+    lineHeight: 14,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.sm,
+  },
+  moreFiltersRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.md,
+  },
+  moreFiltersText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold, flex: 1 },
+
+  /* Pinned "Your occupation" label */
+  pinnedRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 6 },
+  pinnedText: { fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.4, textTransform: 'uppercase' },
 
   /* Filter pills */
   filterScroll: { flexShrink: 0 },
@@ -3692,7 +3720,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   stateReqLinkText: { fontSize: FontSize.xs, fontWeight: FontWeight.semiBold, flex: 1 },
-  stateReqUpdated: { fontSize: 10 },
 
   // Visa tabs
   visaTabs: {

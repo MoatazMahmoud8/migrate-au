@@ -133,15 +133,17 @@ function TabIcon({
 
 function AriaFab({ focused }: { focused: boolean }) {
   const C = useColors();
+  // Direction 1 (2.7.0): the Aria FAB is brand navy/gold — the purple
+  // gradient (the loudest off-brand element in the app) is gone.
   return (
     <View style={tabStyles.fabWrap}>
       <LinearGradient
-        colors={focused ? [C.secondary, CategoryColors.amber] : [CategoryColors.purple, CategoryColors.purpleDark]}
-        style={[tabStyles.fab, { borderColor: C.primaryDark }]}
+        colors={focused ? [C.secondary, CategoryColors.amber] : [C.primary, C.primaryDark]}
+        style={[tabStyles.fab, { borderColor: focused ? C.primaryDark : C.secondary }]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
-        <Ionicons name="chatbubble-ellipses" size={26} color={focused ? C.primaryDark : C.white} />
+        <Ionicons name="chatbubble-ellipses" size={26} color={focused ? C.primaryDark : C.secondary} />
       </LinearGradient>
     </View>
   );
@@ -608,6 +610,20 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding }: {
           }}
         />
         <Tabs.Screen
+          name="watchlist"
+          options={{
+            title: 'My Plan',
+            headerShown: false,
+            tabBarIcon: ({ color, focused }) => (
+              <TabIcon
+                name={focused ? 'map' : 'map-outline'}
+                color={color}
+                focused={focused}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
           name="(tabs)/explore"
           options={{
             title: 'Explore',
@@ -626,10 +642,15 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding }: {
             tabBarLabelStyle: { height: 0 },
           }}
         />
+        {/* 2.7.0: the Updates tab is DEMOTED — notifications are reached
+            from the Home bell + the Home alerts section. The route
+            stays alive as a hidden screen so existing deep links and
+            notification taps keep working. */}
         <Tabs.Screen
           name="(tabs)/notifications"
           options={{
             title: 'Updates',
+            href: null,
             headerShown: false,
             tabBarIcon: ({ color, focused }) => (
               <TabIcon
@@ -660,11 +681,11 @@ function RootLayoutContent({ unread, onboardingVisible, closeOnboarding }: {
         <Tabs.Screen name="occupations"            options={{ title: 'Occupations',       href: null, headerShown: false }} />
         <Tabs.Screen name="processing-times"       options={{ title: 'Processing Times',  href: null, headerShown: false }} />
         <Tabs.Screen name="visas"                  options={{ title: 'Visa Pathways',     href: null, headerShown: false }} />
-        <Tabs.Screen name="watchlist"              options={{ title: 'Watchlist',         href: null, headerShown: false }} />
-        <Tabs.Screen name="visa-journey"           options={{ title: 'Visa Journey',      href: null, headerShown: false }} />
         <Tabs.Screen name="admin"                  options={{ href: null, headerShown: false }} />
         <Tabs.Screen name="sources"                options={{ href: null, headerShown: false }} />
-        <Tabs.Screen name="journey"                options={{ href: null, headerShown: false }} />
+        {/* 2.7.0: journey + visa-journey screens are KILLED as separate
+            routes — their content is absorbed into My Plan (watchlist)
+            as the pathway checklist + visa steps sections. */}
       </Tabs>
       <OnboardingModal visible={onboardingVisible} onClose={closeOnboarding} />
     </NavigationThemeProvider>

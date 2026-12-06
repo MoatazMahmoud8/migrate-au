@@ -1,15 +1,19 @@
 /**
- * app/watchlist.tsx
+ * app/watchlist.tsx — the MY PLAN tab (2.7.0).
  *
- * Pro feature: Occupation Watchlist.
- *
- * The user picks occupations + visa subclass + minimum points + (optional)
- * states. The backend pushes a targeted FCM message when a SkillSelect
- * round invites that occupation at-or-below the chosen points threshold for
- * one of the matching states.
+ * Promoted from a hidden route to a tab and rebuilt as the plan home:
+ *   1. Your pathway — the 5-step guided checklist (absorbed from the
+ *      killed app/journey.tsx screen).
+ *   2. Your visa steps — the published step-by-step pathway for the
+ *      user's visa subclass (absorbed from app/visa-journey.tsx).
+ *   3. Round watchlist — the original watchlist (below): the user picks
+ *      occupations + visa subclass + minimum points + (optional) states;
+ *      the backend pushes a targeted FCM message when a SkillSelect
+ *      round invites that occupation at-or-below the chosen points
+ *      threshold for one of the matching states.
  *
  * Paywall:
- *   - Free users can save 1 item.
+ *   - Free users can save 1 watchlist item.
  *   - Pro users (entitlement `premium`) can save unlimited items.
  */
 
@@ -20,7 +24,6 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  FlatList,
   Alert,
   ActivityIndicator,
   ScrollView,
@@ -28,6 +31,9 @@ import {
   Platform,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
+import JourneyChecklist from '../components/JourneyChecklist';
+import VisaJourneySteps from '../components/VisaJourneySteps';
+import SoftPaywallCard from '../components/SoftPaywallCard';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -205,19 +211,32 @@ export default function WatchlistScreen() {
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: Colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      {/* Header */}
+      {/* Header — this is a tab now, so no back button */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={Colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, {color: Colors.textPrimary}]}>Watchlist</Text>
-        <View style={{ width: 26 }} />
+        <Text style={[styles.headerTitle, {color: Colors.textPrimary}]}>My Plan</Text>
       </View>
 
       {!adding ? (
-        <>
-          {/* Tier banner */}
-          <View style={[styles.banner, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingHorizontal: Spacing.lg, paddingBottom: 120 + insets.bottom }}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* 1 — Your pathway (absorbed journey checklist) */}
+          <Text style={[styles.sectionLabel, { color: Colors.textMuted }]}>Your pathway</Text>
+          <JourneyChecklist />
+
+          {/* Soft-paywall quiet card — appears here only after the user
+              dismissed the calculator-result offer (design plan §3 step 4) */}
+          <SoftPaywallCard variant="quiet" onUpgrade={() => setPaywallVisible(true)} />
+
+          {/* 2 — Your visa steps (absorbed visa-journey) */}
+          <Text style={[styles.sectionLabel, { color: Colors.textMuted, marginTop: Spacing.xl }]}>Your visa steps</Text>
+          <VisaJourneySteps />
+
+          {/* 3 — Round watchlist */}
+          <Text style={[styles.sectionLabel, { color: Colors.textMuted, marginTop: Spacing.xl }]}>Round watchlist</Text>
+          <View style={[styles.banner, { backgroundColor: Colors.surface, borderColor: Colors.border, marginHorizontal: 0 }]}>
             <Ionicons
               name={isPremium ? 'star' : 'star-outline'}
               size={18}
@@ -232,59 +251,55 @@ export default function WatchlistScreen() {
             </Text>
           </View>
 
-          {/* List */}
-          <FlatList
-            data={items}
-            keyExtractor={(it) => it.id}
-            contentContainerStyle={{ paddingHorizontal: Spacing.lg, paddingBottom: 120 }}
-            ListEmptyComponent={
-              <View style={styles.empty}>
-                <Ionicons name="notifications-outline" size={42} color={Colors.textMuted} />
-                <Text style={[styles.emptyTitle, {color: Colors.textPrimary}]}>No watchlist items yet</Text>
-                <Text style={[styles.emptyBody, { color: Colors.textSecondary }]}>
-                  Add an occupation to get alerted when a SkillSelect round drops at-or-below your points — we check official sources every few hours on weekdays.
+          {items.length === 0 ? (
+            <View style={styles.empty}>
+              <Ionicons name="notifications-outline" size={42} color={Colors.textMuted} />
+              <Text style={[styles.emptyTitle, {color: Colors.textPrimary}]}>No watchlist items yet</Text>
+              <Text style={[styles.emptyBody, { color: Colors.textSecondary }]}>
+                Add an occupation to get alerted when a SkillSelect round drops at-or-below your points — we check official sources every few hours on weekdays.
+              </Text>
+              <TouchableOpacity
+                style={[styles.emptyAddBtn, { backgroundColor: Colors.secondary }]}
+                onPress={handleAddPress}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="add" size={18} color={Colors.primaryDark} />
+                <Text style={[styles.emptyAddBtnText, { color: Colors.primaryDark }]}>
+                  Add Occupation to Watchlist
                 </Text>
-                <TouchableOpacity
-                  style={[styles.emptyAddBtn, { backgroundColor: Colors.secondary }]}
-                  onPress={handleAddPress}
-                  activeOpacity={0.85}
-                >
-                  <Ionicons name="add" size={18} color={Colors.primaryDark} />
-                  <Text style={[styles.emptyAddBtnText, { color: Colors.primaryDark }]}>
-                    Add Occupation to Watchlist
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            }
-            renderItem={({ item }) => (
-              <View style={[styles.card, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.cardTitle, {color: Colors.textPrimary}]} numberOfLines={2}>
-                    {item.anzscoTitle}
-                  </Text>
-                  <Text style={[styles.cardMeta, { color: Colors.textSecondary }]}>
-                    ANZSCO {item.anzsco} · Subclass {item.visaSubclass} · ≤{item.minPoints} pts
-                  </Text>
-                  {item.states && item.states.length > 0 && (
-                    <Text style={[styles.cardStates, { color: Colors.textSecondary }]}>{item.states.join(' · ')}</Text>
-                  )}
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              {items.map((item) => (
+                <View key={item.id} style={[styles.card, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.cardTitle, {color: Colors.textPrimary}]} numberOfLines={2}>
+                      {item.anzscoTitle}
+                    </Text>
+                    <Text style={[styles.cardMeta, { color: Colors.textSecondary }]}>
+                      ANZSCO {item.anzsco} · Subclass {item.visaSubclass} · ≤{item.minPoints} pts
+                    </Text>
+                    {item.states && item.states.length > 0 && (
+                      <Text style={[styles.cardStates, { color: Colors.textSecondary }]}>{item.states.join(' · ')}</Text>
+                    )}
+                  </View>
+                  <TouchableOpacity onPress={() => handleRemove(item)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Remove ${item.anzscoTitle} from watchlist`}>
+                    <Ionicons name="trash-outline" size={20} color={Colors.error} />
+                  </TouchableOpacity>
                 </View>
-                <TouchableOpacity onPress={() => handleRemove(item)} hitSlop={12}>
-                  <Ionicons name="trash-outline" size={20} color={Colors.error} />
-                </TouchableOpacity>
-              </View>
-            )}
-          />
-
-          {/* Add button */}
-          <TouchableOpacity
-            style={[styles.addBtn, { bottom: insets.bottom + Spacing.lg, backgroundColor: Colors.secondary }]}
-            onPress={handleAddPress}
-          >
-            <Ionicons name="add" size={22} color={Colors.primaryDark} />
-            <Text style={[styles.addBtnText, { color: Colors.primaryDark }]}>Add to watchlist</Text>
-          </TouchableOpacity>
-        </>
+              ))}
+              <TouchableOpacity
+                style={[styles.addBtn, { backgroundColor: Colors.secondary }]}
+                onPress={handleAddPress}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="add" size={22} color={Colors.primaryDark} />
+                <Text style={[styles.addBtnText, { color: Colors.primaryDark }]}>Add to watchlist</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </ScrollView>
       ) : (
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -530,7 +545,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   addBtn: {
-    position: 'absolute',
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
@@ -538,6 +552,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.md,
     borderRadius: Radius.full,
+    marginTop: Spacing.md,
+  },
+  sectionLabel: {
+    fontSize: FontSize.xs,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    fontWeight: FontWeight.semiBold,
+    marginBottom: Spacing.sm,
   },
   addBtnText: {
     fontSize: FontSize.md,
